@@ -1,0 +1,213 @@
+"""
+sanguo_game.agent.llm_client -- Multi-backend LLM wrapper.
+
+Supports OpenAI and Anthropic API backends.  Provider and model are
+configured via ``sanguo_game.config`` or constructor overrides.
+API keys are validated at *call* time, not at init time, so that the
+client can be constructed even when keys are absent (useful for tests).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from typing import Dict, List, Optional
+
+from sanguo_game.config import (
+    ANTHROPIC_API_KEY,
+    LLM_DEFAULT_PROVIDER,
+    LLM_MODELS,
+    OPENAI_API_KEY,
+)
+
+logger = logging.getLogger(__name__)
+
+
+class LLMClient:
+    """LLM API wrapper supporting OpenAI and Anthropic backends."""
+
+    def __init__(self, provider: Optional[str] = None, model: Optional[str] = None):
+        """Initialize LLM client.
+
+        Parameters
+        ----------
+        provider:
+            "openai" or "anthropic".  Falls back to
+            ``LLM_DEFAULT_PROVIDER`` from config.
+        model:
+            Model identifier.  Falls back to ``LLM_MODELS["default"]``.
+        """
+        self.provider = provider or LLM_DEFAULT_PROVIDER
+        self.model = model or LLM_MODELS["default"]
+
+    # ------------------------------------------------------------------
+    # Public API
+    # ------------------------------------------------------------------
+
+    def chat(
+        self,
+        messages: List[dict],
+        tools: Optional[List[dict]] = None,
+        temperature: float = 0.7,
+        max_tokens: int = 2000,
+    ) -> dict:
+        """Send a chat completion request.
+
+        Returns
+        -------
+        dict
+            ``{"content": str, "tool_calls": [{"name": str, "arguments": dict}]}``
+            Handles both OpenAI and Anthropic API formats.
+
+        Raises
+        ------
+        ValueError
+            If the provider is unsupported.
+        RuntimeError
+            If the required API key is missing.
+        """
+        if self.provider == "openai":
+            return self._chat_openai(messages, tools, temperature, max_tokens)
+        elif self.provider == "anthropic":
+            return self._chat_anthropic(messages, tools, temperature, max_tokens)
+        else:
+            raise ValueError(f"Unsupported LLM provider: {self.provider}")
+
+    def parse_tool_call(self, response: dict) -> Optional[dict]:
+        """Extract first tool call from a response dict, if present.
+
+        Returns ``{"name": str, "arguments": dict}`` or ``None``.
+        """
+        tool_calls = response.get("tool_calls", [])
+        if not tool_calls:
+            return None
+        first = tool_calls[0]
+        return {
+            "name": first.get("name", ""),
+            "arguments": first.get("arguments", {}),
+        }
+
+    # ------------------------------------------------------------------
+    # OpenAI backend
+    # ------------------------------------------------------------------
+
+    def _chat_openai(
+        self,
+        messages: List[dict],
+        tools: Optional[List[dict]],
+        temperature: float,
+        max_tokens: int,
+    ) -> dict:
+        if not OPENAI_API_KEY:
+            raise RuntimeError(
+                "OPENAI_API_KEY is not set. "
+                "Please set the OPENAI_API_KEY environment variable."
+            )
+        try:
+            from openai import OpenAI  # type: ignore[import-untyped]
+        except ImportError as exc:
+            raise ImportError(
+                "The 'openai' package is required for the OpenAI backend. "
+                "Install it with: pip install openai"
+            ) from exc
+
+        client = OpenAI(api_key=OPENAI_API_KEY)
+
+        kwargs: dict = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+        }
+        if tools:
+            kwargs["tools"] = tools
+
+        response = client.chat.completions.create(**kwargs)
+        return self._parse_openai_response(response)
+
+    @staticmethod
+    def _parse_openai_response(response) -> dict:
+        """Normalise an OpenAI ChatCompletion into our canonical dict."""
+        choice = response.choices[0]
+        message = choice.message
+
+        content = message.content or ""
+
+        tool_calls_list: List[dict] = []
+        if message.tool_calls:
+            for tc in message.tool_calls:
+                try:
+                    args = json.loads(tc.function.arguments)
+                except (json.JSONDecodeError, TypeError):
+                    args = {}
+                tool_calls_list.append({
+                    "name": tc.function.name,
+                    "arguments": args,
+                })
+
+        return {"content": content, "tool_calls": tool_calls_list}
+
+    # ------------------------------------------------------------------
+    # Anthropic backend
+    # ------------------------------------------------------------------
+
+    def _chat_anthropic(
+        self,
+        messages: List[dict],
+        tools: Optional[List[dict]],
+        temperature: float,
+        max_tokens: int,
+    ) -> dict:
+        if not ANTHROPIC_API_KEY:
+            raise RuntimeError(
+                "ANTHROPIC_API_KEY is not set. "
+                "Please set the ANTHROPIC_API_KEY environment variable."
+            )
+        try:
+            import anthropic  # type: ignore[import-untyped]
+        except ImportError as exc:
+            raise ImportError(
+                "The 'anthropic' package is required for the Anthropic backend. "
+                "Install it with: pip install anthropic"
+            ) from exc
+
+        client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
+
+        # Anthropic API separates system message from the conversation.
+        system_text = ""
+        conv_messages: List[dict] = []
+        for msg in messages:
+            if msg["role"] == "system":
+                system_text += msg.get("content", "") + "\n"
+            else:
+                conv_messages.append(msg)
+
+        kwargs: dict = {
+            "model": self.model,
+            "messages": conv_messages,
+            "max_tokens": max_tokens,
+        }
+        if system_text.strip():
+            kwargs["system"] = system_text.strip()
+        if tools:
+            kwargs["tools"] = tools
+
+        response = client.messages.create(**kwargs)
+        return self._parse_anthropic_response(response)
+
+    @staticmethod
+    def _parse_anthropic_response(response) -> dict:
+        """Normalise an Anthropic Message into our canonical dict."""
+        content = ""
+        tool_calls_list: List[dict] = []
+
+        for block in response.content:
+            if block.type == "text":
+                content += block.text
+            elif block.type == "tool_use":
+                tool_calls_list.append({
+                    "name": block.name,
+                    "arguments": block.input if isinstance(block.input, dict) else {},
+                })
+
+        return {"content": content, "tool_calls": tool_calls_list}
