@@ -1,0 +1,101 @@
+[
+  {
+    "id": "jade_seal",
+    "name": "传国玉玺",
+    "description": "秦始皇所制的传国玉玺，得之者可号令天下。",
+    "value": 50000,
+    "owner": "yuan_shu",
+    "location": null,
+    "favor": 0,
+    "rep_bonus_per_turn": 0.5,
+    "special": null
+  },
+  {
+    "id": "yitian_sword",
+    "name": "倚天剑",
+    "description": "削铁如泥的宝剑，曹操的佩剑之一。",
+    "value": 15000,
+    "owner": "cao_cao",
+    "location": null,
+    "favor": 8,
+    "rep_bonus_per_turn": 0,
+    "special": null
+  },
+  {
+    "id": "qinggang_sword",
+    "name": "青釭剑",
+    "description": "与倚天剑齐名的神兵利器，曹操的佩剑之一。",
+    "value": 12000,
+    "owner": "cao_cao",
+    "location": null,
+    "favor": 6,
+    "rep_bonus_per_turn": 0,
+    "special": null
+  },
+  {
+    "id": "fangtian_halberd",
+    "name": "方天画戟",
+    "description": "吕布的标志性武器，重达数十斤，威力惊人。",
+    "value": 18000,
+    "owner": "lv_bu",
+    "location": null,
+    "favor": 8,
+    "rep_bonus_per_turn": 0,
+    "special": null
+  },
+  {
+    "id": "chitu_horse",
+    "name": "赤兔马",
+    "description": "日行千里的神驹，'人中吕布，马中赤兔'。",
+    "value": 20000,
+    "owner": "lv_bu",
+    "location": null,
+    "favor": 8,
+    "rep_bonus_per_turn": 0,
+    "special": null
+  },
+  {
+    "id": "dilu_horse",
+    "name": "的卢马",
+    "description": "刘备的坐骑，虽曾有妨主之名，却跃檀溪救主。",
+    "value": 8000,
+    "owner": "liu_bei",
+    "location": null,
+    "favor": 5,
+    "rep_bonus_per_turn": 0,
+    "special": null
+  },
+  {
+    "id": "hanxue_horse",
+    "name": "汗血宝马",
+    "description": "来自西域的良驹，曹操的爱马。",
+    "value": 15000,
+    "owner": "cao_cao",
+    "location": null,
+    "favor": 7,
+    "rep_bonus_per_turn": 0,
+    "special": null
+  },
+  {
+    "id": "jade_belt_edict",
+    "name": "玉带诏",
+    "description": "暗藏衣带诏的秘密旨意，可用来号召天下讨伐权臣。",
+    "value": 10000,
+    "owner": null,
+    "location": "C01",
+    "favor": 6,
+    "rep_bonus_per_turn": 0,
+    "special": null
+  },
+  {
+    "id": "iron_pardon",
+    "name": "丹书铁券",
+    "description": "可赦免一次死罪的丹书铁券，关键时刻可救一命。",
+    "value": 5000,
+    "owner": null,
+    "location": null,
+    "favor": 0,
+    "rep_bonus_per_turn": 0,
+    "special": "escape_once"
+  }
+]

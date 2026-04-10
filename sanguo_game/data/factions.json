@@ -1,0 +1,98 @@
+[
+  {
+    "id": "cao_cao",
+    "name": "曹操",
+    "lord": "曹操",
+    "capital": "C01",
+    "initial_cities": ["C01", "C02", "C03", "C04", "C05"],
+    "initial_gold": 80000,
+    "initial_grain": 60000,
+    "initial_reputation": 70,
+    "personality": "ambitious, strategic, pragmatic",
+    "specialty": "汗血马"
+  },
+  {
+    "id": "yuan_shao",
+    "name": "袁绍",
+    "lord": "袁绍",
+    "capital": "Y01",
+    "initial_cities": ["Y01", "Y02", "Y03", "Y04", "Y05"],
+    "initial_gold": 70000,
+    "initial_grain": 55000,
+    "initial_reputation": 65,
+    "personality": "proud, indecisive, noble",
+    "specialty": null
+  },
+  {
+    "id": "liu_biao",
+    "name": "刘表",
+    "lord": "刘表",
+    "capital": "T01",
+    "initial_cities": ["T01", "T02", "T03", "T04", "T05"],
+    "initial_gold": 65000,
+    "initial_grain": 50000,
+    "initial_reputation": 60,
+    "personality": "cultured, cautious, indecisive",
+    "specialty": null
+  },
+  {
+    "id": "sun_ce",
+    "name": "孙策",
+    "lord": "孙策",
+    "capital": "F01",
+    "initial_cities": ["F01", "F02", "F03", "F04"],
+    "initial_gold": 45000,
+    "initial_grain": 35000,
+    "initial_reputation": 55,
+    "personality": "bold, charismatic, aggressive",
+    "specialty": null
+  },
+  {
+    "id": "ma_teng",
+    "name": "马腾",
+    "lord": "马腾",
+    "capital": "M01",
+    "initial_cities": ["M01", "M02", "M03"],
+    "initial_gold": 30000,
+    "initial_grain": 25000,
+    "initial_reputation": 50,
+    "personality": "loyal, martial, straightforward",
+    "specialty": null
+  },
+  {
+    "id": "lv_bu",
+    "name": "吕布",
+    "lord": "吕布",
+    "capital": "L01",
+    "initial_cities": ["L01", "L02"],
+    "initial_gold": 25000,
+    "initial_grain": 20000,
+    "initial_reputation": 45,
+    "personality": "impulsive, brave, treacherous",
+    "specialty": null
+  },
+  {
+    "id": "yuan_shu",
+    "name": "袁术",
+    "lord": "袁术",
+    "capital": "S01",
+    "initial_cities": ["S01", "S02"],
+    "initial_gold": 35000,
+    "initial_grain": 28000,
+    "initial_reputation": 40,
+    "personality": "arrogant, greedy, delusional",
+    "specialty": null
+  },
+  {
+    "id": "liu_bei",
+    "name": "刘备",
+    "lord": "刘备",
+    "capital": "B01",
+    "initial_cities": ["B01"],
+    "initial_gold": 15000,
+    "initial_grain": 12000,
+    "initial_reputation": 58,
+    "personality": "benevolent, resilient, charismatic",
+    "specialty": null
+  }
+]

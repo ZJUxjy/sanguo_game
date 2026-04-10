@@ -1,0 +1,142 @@
+[
+  {"from": "M03", "to": "M02", "distance": 4, "terrain": "desert"},
+  {"from": "M02", "to": "M03", "distance": 4, "terrain": "desert"},
+
+  {"from": "M02", "to": "M01", "distance": 3, "terrain": "mountain"},
+  {"from": "M01", "to": "M02", "distance": 3, "terrain": "mountain"},
+
+  {"from": "M01", "to": "N01", "distance": 4, "terrain": "mountain"},
+  {"from": "N01", "to": "M01", "distance": 4, "terrain": "mountain"},
+
+  {"from": "Y04", "to": "Y05", "distance": 3, "terrain": "plain"},
+  {"from": "Y05", "to": "Y04", "distance": 3, "terrain": "plain"},
+
+  {"from": "Y04", "to": "Y01", "distance": 4, "terrain": "mountain"},
+  {"from": "Y01", "to": "Y04", "distance": 4, "terrain": "mountain"},
+
+  {"from": "Y05", "to": "Y03", "distance": 5, "terrain": "plain"},
+  {"from": "Y03", "to": "Y05", "distance": 5, "terrain": "plain"},
+
+  {"from": "Y01", "to": "Y02", "distance": 3, "terrain": "plain"},
+  {"from": "Y02", "to": "Y01", "distance": 3, "terrain": "plain"},
+
+  {"from": "Y02", "to": "Y03", "distance": 3, "terrain": "plain"},
+  {"from": "Y03", "to": "Y02", "distance": 3, "terrain": "plain"},
+
+  {"from": "Y01", "to": "C02", "distance": 4, "terrain": "pass"},
+  {"from": "C02", "to": "Y01", "distance": 4, "terrain": "pass"},
+
+  {"from": "Y02", "to": "C04", "distance": 4, "terrain": "plain"},
+  {"from": "C04", "to": "Y02", "distance": 4, "terrain": "plain"},
+
+  {"from": "C02", "to": "C01", "distance": 3, "terrain": "plain"},
+  {"from": "C01", "to": "C02", "distance": 3, "terrain": "plain"},
+
+  {"from": "C02", "to": "C05", "distance": 3, "terrain": "pass"},
+  {"from": "C05", "to": "C02", "distance": 3, "terrain": "pass"},
+
+  {"from": "C05", "to": "M01", "distance": 4, "terrain": "mountain"},
+  {"from": "M01", "to": "C05", "distance": 4, "terrain": "mountain"},
+
+  {"from": "C01", "to": "C03", "distance": 3, "terrain": "plain"},
+  {"from": "C03", "to": "C01", "distance": 3, "terrain": "plain"},
+
+  {"from": "C03", "to": "C04", "distance": 3, "terrain": "plain"},
+  {"from": "C04", "to": "C03", "distance": 3, "terrain": "plain"},
+
+  {"from": "C04", "to": "L02", "distance": 3, "terrain": "plain"},
+  {"from": "L02", "to": "C04", "distance": 3, "terrain": "plain"},
+
+  {"from": "C03", "to": "B01", "distance": 3, "terrain": "plain"},
+  {"from": "B01", "to": "C03", "distance": 3, "terrain": "plain"},
+
+  {"from": "C01", "to": "B01", "distance": 4, "terrain": "plain"},
+  {"from": "B01", "to": "C01", "distance": 4, "terrain": "plain"},
+
+  {"from": "L02", "to": "B01", "distance": 3, "terrain": "plain"},
+  {"from": "B01", "to": "L02", "distance": 3, "terrain": "plain"},
+
+  {"from": "L02", "to": "L01", "distance": 3, "terrain": "water"},
+  {"from": "L01", "to": "L02", "distance": 3, "terrain": "water"},
+
+  {"from": "B01", "to": "L01", "distance": 2, "terrain": "plain"},
+  {"from": "L01", "to": "B01", "distance": 2, "terrain": "plain"},
+
+  {"from": "L01", "to": "S02", "distance": 3, "terrain": "water"},
+  {"from": "S02", "to": "L01", "distance": 3, "terrain": "water"},
+
+  {"from": "L01", "to": "S01", "distance": 4, "terrain": "plain"},
+  {"from": "S01", "to": "L01", "distance": 4, "terrain": "plain"},
+
+  {"from": "S02", "to": "S01", "distance": 2, "terrain": "water"},
+  {"from": "S01", "to": "S02", "distance": 2, "terrain": "water"},
+
+  {"from": "L02", "to": "S01", "distance": 3, "terrain": "plain"},
+  {"from": "S01", "to": "L02", "distance": 3, "terrain": "plain"},
+
+  {"from": "F01", "to": "F02", "distance": 3, "terrain": "water"},
+  {"from": "F02", "to": "F01", "distance": 3, "terrain": "water"},
+
+  {"from": "F01", "to": "F03", "distance": 3, "terrain": "plain"},
+  {"from": "F03", "to": "F01", "distance": 3, "terrain": "plain"},
+
+  {"from": "F03", "to": "F04", "distance": 3, "terrain": "forest"},
+  {"from": "F04", "to": "F03", "distance": 3, "terrain": "forest"},
+
+  {"from": "F02", "to": "F04", "distance": 4, "terrain": "plain"},
+  {"from": "F04", "to": "F02", "distance": 4, "terrain": "plain"},
+
+  {"from": "F01", "to": "F04", "distance": 4, "terrain": "water"},
+  {"from": "F04", "to": "F01", "distance": 4, "terrain": "water"},
+
+  {"from": "F03", "to": "S02", "distance": 3, "terrain": "forest"},
+  {"from": "S02", "to": "F03", "distance": 3, "terrain": "forest"},
+
+  {"from": "F01", "to": "S01", "distance": 3, "terrain": "water"},
+  {"from": "S01", "to": "F01", "distance": 3, "terrain": "water"},
+
+  {"from": "F04", "to": "T03", "distance": 4, "terrain": "plain"},
+  {"from": "T03", "to": "F04", "distance": 4, "terrain": "plain"},
+
+  {"from": "T01", "to": "T02", "distance": 3, "terrain": "water"},
+  {"from": "T02", "to": "T01", "distance": 3, "terrain": "water"},
+
+  {"from": "T01", "to": "N01", "distance": 4, "terrain": "plain"},
+  {"from": "N01", "to": "T01", "distance": 4, "terrain": "plain"},
+
+  {"from": "T02", "to": "T03", "distance": 3, "terrain": "water"},
+  {"from": "T03", "to": "T02", "distance": 3, "terrain": "water"},
+
+  {"from": "T03", "to": "T04", "distance": 3, "terrain": "mountain"},
+  {"from": "T04", "to": "T03", "distance": 3, "terrain": "mountain"},
+
+  {"from": "T03", "to": "T05", "distance": 3, "terrain": "mountain"},
+  {"from": "T05", "to": "T03", "distance": 3, "terrain": "mountain"},
+
+  {"from": "T02", "to": "T05", "distance": 4, "terrain": "plain"},
+  {"from": "T05", "to": "T02", "distance": 4, "terrain": "plain"},
+
+  {"from": "T01", "to": "C01", "distance": 4, "terrain": "plain"},
+  {"from": "C01", "to": "T01", "distance": 4, "terrain": "plain"},
+
+  {"from": "T02", "to": "F04", "distance": 4, "terrain": "water"},
+  {"from": "F04", "to": "T02", "distance": 4, "terrain": "water"},
+
+  {"from": "T01", "to": "N01", "distance": 5, "terrain": "mountain"},
+  {"from": "N01", "to": "T01", "distance": 5, "terrain": "mountain"},
+
+  {"from": "N01", "to": "C02", "distance": 3, "terrain": "pass"},
+  {"from": "C02", "to": "N01", "distance": 3, "terrain": "pass"},
+
+  {"from": "N01", "to": "N02", "distance": 4, "terrain": "mountain"},
+  {"from": "N02", "to": "N01", "distance": 4, "terrain": "mountain"},
+
+  {"from": "N01", "to": "M01", "distance": 4, "terrain": "desert"},
+  {"from": "M01", "to": "N01", "distance": 4, "terrain": "desert"},
+
+  {"from": "N02", "to": "N03", "distance": 4, "terrain": "mountain"},
+  {"from": "N03", "to": "N02", "distance": 4, "terrain": "mountain"},
+
+  {"from": "N03", "to": "N04", "distance": 6, "terrain": "mountain"},
+  {"from": "N04", "to": "N03", "distance": 6, "terrain": "mountain"}
+]

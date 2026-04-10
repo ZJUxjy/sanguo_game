@@ -1,0 +1,240 @@
+[
+  {
+    "id": "evt_plague",
+    "name": "瘟疫",
+    "description": "一场瘟疫在城市中蔓延，导致人口减少，兵源匮乏。",
+    "trigger_condition": {
+      "season": ["summer", "autumn"],
+      "probability": 0.05
+    },
+    "effects": {
+      "grain": -3000,
+      "gold": -2000,
+      "reputation": -2,
+      "loyalty_all": -3,
+      "garrison_loss_rate": 0.10
+    }
+  },
+  {
+    "id": "evt_harvest_bounty",
+    "name": "丰年",
+    "description": "风调雨顺，粮食大丰收，百姓安居乐业。",
+    "trigger_condition": {
+      "season": ["autumn"],
+      "probability": 0.10
+    },
+    "effects": {
+      "grain": 5000,
+      "gold": 0,
+      "reputation": 2,
+      "loyalty_all": 2
+    }
+  },
+  {
+    "id": "evt_flood",
+    "name": "洪灾",
+    "description": "连日暴雨引发洪水，冲毁农田和城墙。",
+    "trigger_condition": {
+      "season": ["summer"],
+      "probability": 0.06
+    },
+    "effects": {
+      "grain": -4000,
+      "gold": -3000,
+      "reputation": -1,
+      "loyalty_all": -2,
+      "defense_reduction": 1
+    }
+  },
+  {
+    "id": "evt_refugees",
+    "name": "流民涌入",
+    "description": "大量流民从战乱地区涌入，既带来劳动力也带来治安压力。",
+    "trigger_condition": {
+      "season": ["spring", "summer", "autumn", "winter"],
+      "probability": 0.08
+    },
+    "effects": {
+      "grain": -2000,
+      "gold": -1000,
+      "reputation": 3,
+      "loyalty_all": -1,
+      "recruit_bonus": 1000
+    }
+  },
+  {
+    "id": "evt_merchant_caravan",
+    "name": "商队到访",
+    "description": "一支远道而来的商队带来了稀有的货物和金钱。",
+    "trigger_condition": {
+      "season": ["spring", "autumn"],
+      "probability": 0.08
+    },
+    "effects": {
+      "grain": 0,
+      "gold": 4000,
+      "reputation": 1,
+      "loyalty_all": 1
+    }
+  },
+  {
+    "id": "evt_treasure_discovery",
+    "name": "发现宝物",
+    "description": "士兵在巡逻时发现了一件上古遗物。",
+    "trigger_condition": {
+      "season": ["spring", "summer", "autumn", "winter"],
+      "probability": 0.03
+    },
+    "effects": {
+      "grain": 0,
+      "gold": 2000,
+      "reputation": 2,
+      "loyalty_all": 2
+    }
+  },
+  {
+    "id": "evt_desertion",
+    "name": "士兵逃亡",
+    "description": "因军心不稳，部分士兵趁夜逃走。",
+    "trigger_condition": {
+      "season": ["winter"],
+      "probability": 0.07,
+      "min_loyalty_threshold": 60
+    },
+    "effects": {
+      "grain": 0,
+      "gold": 0,
+      "reputation": -1,
+      "loyalty_all": -5,
+      "garrison_loss_rate": 0.05
+    }
+  },
+  {
+    "id": "evt_talent_visit",
+    "name": "贤才来访",
+    "description": "一位名声在外的贤士慕名而来，愿为效力。",
+    "trigger_condition": {
+      "season": ["spring"],
+      "probability": 0.04,
+      "min_reputation": 50
+    },
+    "effects": {
+      "grain": 0,
+      "gold": -1000,
+      "reputation": 3,
+      "loyalty_all": 3,
+      "new_general": true
+    }
+  },
+  {
+    "id": "evt_peasant_uprising",
+    "name": "农民起义",
+    "description": "苛政之下，百姓揭竿而起，城市陷入混乱。",
+    "trigger_condition": {
+      "season": ["spring", "summer", "autumn", "winter"],
+      "probability": 0.04,
+      "max_reputation": 40
+    },
+    "effects": {
+      "grain": -3000,
+      "gold": -2000,
+      "reputation": -5,
+      "loyalty_all": -4,
+      "garrison_loss_rate": 0.15
+    }
+  },
+  {
+    "id": "evt_good_omen",
+    "name": "祥瑞",
+    "description": "天降祥瑞，百姓欢欣鼓舞，士气大振。",
+    "trigger_condition": {
+      "season": ["spring", "summer", "autumn", "winter"],
+      "probability": 0.03
+    },
+    "effects": {
+      "grain": 1000,
+      "gold": 1000,
+      "reputation": 4,
+      "loyalty_all": 5
+    }
+  },
+  {
+    "id": "evt_drought",
+    "name": "旱灾",
+    "description": "久旱不雨，庄稼枯萎，粮食减产严重。",
+    "trigger_condition": {
+      "season": ["summer"],
+      "probability": 0.06
+    },
+    "effects": {
+      "grain": -5000,
+      "gold": -1000,
+      "reputation": -2,
+      "loyalty_all": -2
+    }
+  },
+  {
+    "id": "evt_locust_swarm",
+    "name": "蝗灾",
+    "description": "铺天盖地的蝗虫席卷而来，农田被毁。",
+    "trigger_condition": {
+      "season": ["summer", "autumn"],
+      "probability": 0.04
+    },
+    "effects": {
+      "grain": -6000,
+      "gold": -1500,
+      "reputation": -2,
+      "loyalty_all": -3
+    }
+  },
+  {
+    "id": "evt_border_clash",
+    "name": "边境冲突",
+    "description": "边境守军与邻国巡逻队发生小规模冲突。",
+    "trigger_condition": {
+      "season": ["spring", "summer", "autumn", "winter"],
+      "probability": 0.06
+    },
+    "effects": {
+      "grain": -500,
+      "gold": -500,
+      "reputation": 1,
+      "loyalty_all": -1,
+      "garrison_loss_rate": 0.02
+    }
+  },
+  {
+    "id": "evt_volunteer_troops",
+    "name": "义勇军",
+    "description": "听闻主公仁义之名，各地义士纷纷前来投军。",
+    "trigger_condition": {
+      "season": ["spring", "autumn"],
+      "probability": 0.05,
+      "min_reputation": 65
+    },
+    "effects": {
+      "grain": -1000,
+      "gold": 0,
+      "reputation": 2,
+      "loyalty_all": 2,
+      "recruit_bonus": 2000
+    }
+  },
+  {
+    "id": "evt_spy_caught",
+    "name": "抓获细作",
+    "description": "巡逻兵抓获了一名敌方间谍，审讯后获得重要情报。",
+    "trigger_condition": {
+      "season": ["spring", "summer", "autumn", "winter"],
+      "probability": 0.05
+    },
+    "effects": {
+      "grain": 0,
+      "gold": 500,
+      "reputation": 1,
+      "loyalty_all": 1,
+      "intelligence_bonus": true
+    }
+  }
+]
