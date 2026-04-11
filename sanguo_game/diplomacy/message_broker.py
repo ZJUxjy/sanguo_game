@@ -29,6 +29,7 @@ class MessageBroker:
 
     def __init__(self) -> None:
         self.pending_messages: List[Message] = []
+        self.delivered_messages: List[Message] = []
 
     # ------------------------------------------------------------------
     # Core API
@@ -108,6 +109,9 @@ class MessageBroker:
     def deliver_pending(self, current_turn: int) -> List[Message]:
         """Deliver all messages whose delivery_turn <= current_turn.
 
+        Delivered messages are moved to ``delivered_messages`` so they
+        remain accessible via ``get_delivered_for``.
+
         Returns
         -------
         List[Message]
@@ -124,6 +128,7 @@ class MessageBroker:
                 remaining.append(msg)
 
         self.pending_messages = remaining
+        self.delivered_messages.extend(delivered)
         return delivered
 
     def get_pending_for(self, faction_id: str) -> List[Message]:
@@ -161,6 +166,29 @@ class MessageBroker:
         return [
             m for m in self.pending_messages
             if m.recipient == faction_id or m.sender == faction_id
+        ]
+
+    def get_delivered_for(self, faction_id: str) -> List[Message]:
+        """Get delivered messages addressed to a faction.
+
+        Unlike ``get_pending_for`` which only returns *undelivered*
+        messages, this returns messages that have already been delivered
+        (e.g. during phase 0) so that AI agents can read them when they
+        act in phases 1 and 3.
+
+        Parameters
+        ----------
+        faction_id : str
+            The faction to query.
+
+        Returns
+        -------
+        List[Message]
+            All delivered messages addressed to *faction_id*.
+        """
+        return [
+            m for m in self.delivered_messages
+            if m.recipient == faction_id
         ]
 
     # ------------------------------------------------------------------

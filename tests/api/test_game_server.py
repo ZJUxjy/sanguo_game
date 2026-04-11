@@ -386,3 +386,176 @@ class TestGameServerOutput:
         captured = capsys.readouterr()
         parsed = json.loads(captured.out.strip())
         assert parsed["turn"] == 1
+
+
+# ---------------------------------------------------------------------------
+# Bug-fix regression tests
+# ---------------------------------------------------------------------------
+
+
+class TestBug1ActionTimingCallback:
+    """Regression tests for Bug 1: AI agents must act during phases 1/3
+    when AP is allocated, not after all phases complete.
+
+    Before the fix, ``GameServer.run`` called ``engine.run_turn()`` (all
+    6 phases, including phase 5 which clears AP) and only then called
+    ``run_ai_phase`` — so AI acted with AP=0.
+    """
+
+    def test_run_turn_calls_action_callback_during_phase1(self, data_dir: Path):
+        """run_turn invokes action_callback during phase 1 with AP allocated."""
+        engine = create_game_engine(data_dir)
+
+        callback_orders: list = []
+        callback_ap_snapshots: list = []
+
+        def capture_callback(order: list):
+            callback_orders.append(list(order))
+            # Snapshot AP for each faction
+            ap = {}
+            for fid in order:
+                f = engine.state.get_faction(fid)
+                if f:
+                    ap[fid] = dict(f.action_points)
+            callback_ap_snapshots.append(ap)
+
+        engine.run_turn(action_callback=capture_callback)
+
+        # Callback should have been called at least once (phase 1)
+        assert len(callback_orders) >= 1
+
+        # AP should be non-empty when callback fires
+        first_aps = callback_ap_snapshots[0]
+        for fid, ap in first_aps.items():
+            faction = engine.state.get_faction(fid)
+            if faction and faction.is_alive:
+                assert len(ap) > 0, f"Faction {fid} has no AP during action phase"
+
+    def test_run_turn_calls_callback_twice_for_both_halves(self, data_dir: Path):
+        """run_turn invokes action_callback during both phase 1 and phase 3."""
+        engine = create_game_engine(data_dir)
+
+        call_count = [0]
+
+        def counting_callback(order: list):
+            call_count[0] += 1
+
+        engine.run_turn(action_callback=counting_callback)
+
+        # Should be called once for phase 1, once for phase 3
+        assert call_count[0] == 2
+
+    def test_callback_fires_before_ap_cleared(self, data_dir: Path):
+        """When callback fires, AP is allocated but not yet cleared."""
+        engine = create_game_engine(data_dir)
+
+        ap_at_callback = {}
+
+        def snapshot_callback(order: list):
+            for fid in order:
+                f = engine.state.get_faction(fid)
+                if f:
+                    ap_at_callback[fid] = sum(f.action_points.values())
+
+        engine.run_turn(action_callback=snapshot_callback)
+
+        # Verify AP was non-zero during the callback
+        for fid, total_ap in ap_at_callback.items():
+            assert total_ap > 0, (
+                f"Faction {fid} had 0 AP during action callback — "
+                "AP was cleared before AI could act"
+            )
+
+    @patch("sanguo_game.api.game_server.create_game_engine")
+    def test_game_server_run_uses_callback(
+        self, mock_create: MagicMock, data_dir: Path,
+    ) -> None:
+        """GameServer.run passes _on_action_phase as callback to engine."""
+        engine = create_game_engine(data_dir)
+        mock_create.return_value = engine
+
+        server = GameServer(max_turns=1, speed=0)
+        server.initialize()
+
+        # Spy on run_turn to verify callback is passed
+        original_run_turn = engine.run_turn
+        callback_received = [None]
+
+        def spy_run_turn(action_callback=None):
+            callback_received[0] = action_callback
+            return original_run_turn(action_callback=action_callback)
+
+        engine.run_turn = spy_run_turn  # type: ignore[assignment]
+        server.run()
+
+        assert callback_received[0] is not None
+        # Verify the callback is the bound method _on_action_phase
+        assert callback_received[0].__func__ is server._on_action_phase.__func__
+
+    def test_on_action_phase_calls_agent_for_each_faction(self, data_dir: Path):
+        """_on_action_phase iterates factions and calls run_ai_phase."""
+        engine = create_game_engine(data_dir)
+        server = GameServer()
+        server.engine = engine
+
+        called_factions = []
+        original_run_ai = server.run_ai_phase
+
+        def mock_run_ai(fid):
+            called_factions.append(fid)
+
+        server.run_ai_phase = mock_run_ai  # type: ignore[assignment]
+
+        # Register all factions as agents
+        for fid in engine.state.factions:
+            server.agents[fid] = MagicMock()
+
+        order = engine.get_action_order()
+        server._on_action_phase(order)
+
+        # All alive factions with agents should have been called
+        for fid in engine.state.factions:
+            faction = engine.state.get_faction(fid)
+            if faction and faction.is_alive:
+                assert fid in called_factions
+
+
+class TestBug2DeliveredMessagesToAI:
+    """Regression tests for Bug 2: run_ai_phase reads both pending
+    and delivered messages.
+
+    Before the fix, ``run_ai_phase`` only called ``get_pending_for``
+    which returned undelivered messages. Messages delivered during
+    phase 0 were already removed from pending_messages.
+    """
+
+    @patch("sanguo_game.api.game_server.create_game_engine")
+    def test_run_ai_phase_reads_delivered_messages(
+        self, mock_create: MagicMock, data_dir: Path,
+    ) -> None:
+        """run_ai_phase includes delivered messages in pending_dicts."""
+        engine = create_game_engine(data_dir)
+        mock_create.return_value = engine
+
+        server = GameServer()
+        server.initialize()
+
+        # Send a message from f1 to f2
+        engine.message_broker.send_message(
+            sender="f1", recipient="f2", content="test alliance",
+            turn=1, urgency="normal", game_map=None, cities=engine.state.cities,
+        )
+
+        # Deliver all pending messages (simulates phase 0)
+        engine.message_broker.deliver_pending(current_turn=10)
+
+        # Now get what run_ai_phase would see for f2
+        pending = engine.message_broker.get_pending_for("f2")
+        delivered = engine.message_broker.get_delivered_for("f2")
+
+        assert len(pending) == 0  # Nothing pending
+        assert len(delivered) >= 1  # But delivered messages exist
+
+        # Verify the message content is accessible
+        contents = [m.content for m in delivered]
+        assert "test alliance" in contents

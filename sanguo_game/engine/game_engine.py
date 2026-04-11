@@ -12,7 +12,12 @@ import json
 import random
 import uuid
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
+
+# Type alias for the action callback injected by GameServer during
+# action phases (phase 1 and phase 3).  Receives the ordered list of
+# faction IDs that should act.
+ActionCallback = Callable[[List[str]], None]
 
 from sanguo_game.config import (
     AMBUSH_DURATION_TURNS,
@@ -288,10 +293,25 @@ class GameEngine:
     # Turn execution
     # ------------------------------------------------------------------
 
-    def run_turn(self) -> dict:
+    def run_turn(
+        self,
+        action_callback: Optional["ActionCallback"] = None,
+    ) -> dict:
         """Execute one complete turn (phases 0-5).
 
-        Returns a turn summary dict.
+        Parameters
+        ----------
+        action_callback : callable or None
+            If provided, called during action phases (1 and 3) with
+            ``(faction_order: List[str])`` so that external controllers
+            (e.g. ``GameServer``) can inject AI / player actions while
+            AP is still allocated.  If ``None``, phases run without
+            external intervention (placeholder actions).
+
+        Returns
+        -------
+        dict
+            Turn summary with per-phase results and victory check.
         """
         summary: Dict = {
             "turn": self.state.turn,
@@ -305,7 +325,9 @@ class GameEngine:
 
         # Phase 1: First half actions
         self.state.phase = TurnPhase.FIRST_HALF_ACTION
-        summary["phases"]["phase_1"] = self.phase_1_first_half_action()
+        summary["phases"]["phase_1"] = self.phase_1_first_half_action(
+            action_callback=action_callback,
+        )
 
         # Phase 2: First half settlement
         self.state.phase = TurnPhase.FIRST_HALF_SETTLE
@@ -313,7 +335,9 @@ class GameEngine:
 
         # Phase 3: Second half actions
         self.state.phase = TurnPhase.SECOND_HALF_ACTION
-        summary["phases"]["phase_3"] = self.phase_3_second_half_action()
+        summary["phases"]["phase_3"] = self.phase_3_second_half_action(
+            action_callback=action_callback,
+        )
 
         # Phase 4: Second half settlement
         self.state.phase = TurnPhase.SECOND_HALF_SETTLE
@@ -390,12 +414,16 @@ class GameEngine:
     # Phase 1: First half action
     # ------------------------------------------------------------------
 
-    def phase_1_first_half_action(self) -> dict:
+    def phase_1_first_half_action(
+        self,
+        action_callback: Optional["ActionCallback"] = None,
+    ) -> dict:
         """First half action phase.
 
         - Sort factions by reputation (high first)
         - Allocate AP: lord 2 + each general 1
-        - For each faction: placeholder for AI/human action
+        - Call *action_callback* (if provided) with faction order so
+          that AI agents / human players can act while AP is allocated
         """
         result: Dict = {}
         order = self.get_action_order()
@@ -413,8 +441,11 @@ class GameEngine:
             if fid in self.state.factions and self.state.factions[fid].is_alive
         }
 
-        # Placeholder: agents would act here
-        result["actions"] = []
+        # Invoke external action callback (AI agents / human players)
+        if action_callback is not None:
+            action_callback(order)
+        else:
+            result["actions"] = []
 
         return result
 
@@ -451,9 +482,14 @@ class GameEngine:
     # Phase 3: Second half action
     # ------------------------------------------------------------------
 
-    def phase_3_second_half_action(self) -> dict:
+    def phase_3_second_half_action(
+        self,
+        action_callback: Optional["ActionCallback"] = None,
+    ) -> dict:
         """Same as phase 1 but with remaining AP."""
-        return self.phase_1_first_half_action()
+        return self.phase_1_first_half_action(
+            action_callback=action_callback,
+        )
 
     # ------------------------------------------------------------------
     # Phase 4: Second half settlement

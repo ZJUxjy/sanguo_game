@@ -1014,3 +1014,100 @@ class TestNegotiatePeaceTool:
         )
 
         assert gs.factions["faction_1"].action_points["lord"] == initial_ap - 1
+
+
+# ---------------------------------------------------------------------------
+# Bug-fix regression tests: MessageBroker delivery & retrieval
+# ---------------------------------------------------------------------------
+
+
+class TestMessageBrokerDeliveryRetention:
+    """Regression tests for Bug 2: delivered messages must remain
+    accessible to AI agents.
+
+    Before the fix, ``deliver_pending`` removed delivered messages from
+    ``pending_messages``, and ``get_pending_for`` only returned
+    undelivered messages — so AI agents could never read messages that
+    arrived during phase 0.
+    """
+
+    def test_delivered_messages_stored_separately(self):
+        """deliver_pending moves delivered messages to delivered_messages."""
+        broker = MessageBroker()
+        msg = broker.send_message(
+            sender="f1", recipient="f2", content="hello",
+            turn=1, urgency="normal", game_map=None, cities={},
+        )
+
+        delivered = broker.deliver_pending(current_turn=msg.delivery_turn)
+        assert len(delivered) == 1
+        assert delivered[0].is_delivered is True
+        assert len(broker.pending_messages) == 0
+        assert len(broker.delivered_messages) == 1
+
+    def test_get_delivered_for_returns_delivered_messages(self):
+        """get_delivered_for returns messages already delivered to a faction."""
+        broker = MessageBroker()
+        msg = broker.send_message(
+            sender="f1", recipient="f2", content="hello",
+            turn=1, urgency="normal", game_map=None, cities={},
+        )
+        broker.deliver_pending(current_turn=msg.delivery_turn)
+
+        delivered_to_f2 = broker.get_delivered_for("f2")
+        assert len(delivered_to_f2) == 1
+        assert delivered_to_f2[0].content == "hello"
+        assert delivered_to_f2[0].is_delivered is True
+
+    def test_get_delivered_for_filters_by_recipient(self):
+        """get_delivered_for only returns messages for the specified faction."""
+        broker = MessageBroker()
+        broker.send_message(
+            sender="f1", recipient="f2", content="to f2",
+            turn=1, urgency="normal", game_map=None, cities={},
+        )
+        broker.send_message(
+            sender="f1", recipient="f3", content="to f3",
+            turn=1, urgency="normal", game_map=None, cities={},
+        )
+        broker.deliver_pending(current_turn=10)
+
+        assert len(broker.get_delivered_for("f2")) == 1
+        assert len(broker.get_delivered_for("f3")) == 1
+        assert len(broker.get_delivered_for("f1")) == 0
+
+    def test_ai_can_read_delivered_messages(self):
+        """After delivery in phase 0, AI can read messages via get_delivered_for."""
+        broker = MessageBroker()
+        msg = broker.send_message(
+            sender="f1", recipient="f2", content="urgent alliance proposal",
+            turn=1, urgency="urgent", game_map=None, cities={},
+        )
+
+        delivered = broker.deliver_pending(current_turn=msg.delivery_turn)
+        assert len(delivered) == 1
+
+        pending = broker.get_pending_for("f2")
+        delivered_msgs = broker.get_delivered_for("f2")
+
+        assert len(pending) == 0
+        assert len(delivered_msgs) == 1
+        assert delivered_msgs[0].content == "urgent alliance proposal"
+
+    def test_multiple_deliveries_accumulate(self):
+        """Messages from multiple turns accumulate in delivered_messages."""
+        broker = MessageBroker()
+        msg1 = broker.send_message(
+            sender="f1", recipient="f2", content="msg1",
+            turn=1, urgency="urgent", game_map=None, cities={},
+        )
+        msg2 = broker.send_message(
+            sender="f3", recipient="f2", content="msg2",
+            turn=1, urgency="normal", game_map=None, cities={},
+        )
+
+        broker.deliver_pending(current_turn=msg1.delivery_turn)
+        broker.deliver_pending(current_turn=msg2.delivery_turn)
+
+        all_delivered = broker.get_delivered_for("f2")
+        assert len(all_delivered) == 2

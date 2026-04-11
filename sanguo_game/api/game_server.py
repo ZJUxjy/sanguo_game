@@ -236,23 +236,12 @@ class GameServer:
             turn = self.engine.state.turn
             logger.info("=== Turn %d ===", turn)
 
-            # Run the engine turn (all 6 phases)
-            summary = self.engine.run_turn()
-
-            # Let AI agents act during action phases (phases 1 & 3)
-            # Note: In the current engine design, phase_1 and phase_3
-            # have placeholder "actions" lists.  We inject agent actions
-            # here for integration.
-            for phase_key in ("phase_1", "phase_3"):
-                phase_data = summary.get("phases", {}).get(phase_key, {})
-                order = phase_data.get("order", [])
-                for fid in order:
-                    faction = self.engine.state.get_faction(fid)
-                    if faction is None or not faction.is_alive:
-                        continue
-                    if fid in self.agents:
-                        self.run_ai_phase(fid)
-                    # Human players act through PlayerAPI externally
+            # Run the engine turn with an action callback so that AI
+            # agents act *during* phases 1 and 3 (while AP is allocated)
+            # rather than after all phases complete.
+            summary = self.engine.run_turn(
+                action_callback=self._on_action_phase,
+            )
 
             # Record turn in spectator
             if self.spectator is not None:
@@ -291,6 +280,25 @@ class GameServer:
     # AI phase execution
     # ------------------------------------------------------------------
 
+    def _on_action_phase(self, faction_order: List[str]) -> None:
+        """Callback invoked by the engine during action phases (1 & 3).
+
+        Iterates over the ordered faction list and lets each AI agent
+        act while its AP is still allocated.
+
+        Parameters
+        ----------
+        faction_order:
+            Ordered list of faction IDs (by reputation, descending).
+        """
+        for fid in faction_order:
+            faction = self.engine.state.get_faction(fid)
+            if faction is None or not faction.is_alive:
+                continue
+            if fid in self.agents:
+                self.run_ai_phase(fid)
+            # Human players act through PlayerAPI externally
+
     def run_ai_phase(self, faction_id: str) -> None:
         """Run one AI agent's action phase.
 
@@ -307,9 +315,11 @@ class GameServer:
             return
 
         pending = self.engine.message_broker.get_pending_for(faction_id)
+        delivered = self.engine.message_broker.get_delivered_for(faction_id)
+        all_messages = pending + delivered
         pending_dicts = [
-            {"sender": m.sender, "content": m.content}
-            for m in pending
+            {"sender": m.sender, "content": m.content, "urgency": m.urgency}
+            for m in all_messages
         ]
 
         try:
