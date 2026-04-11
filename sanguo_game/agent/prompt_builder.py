@@ -116,9 +116,15 @@ class PromptBuilder:
         # 2. Situation
         sections.append(self.build_situation_section(self.faction_id, game_state))
 
+        # 2b. Full city ID reference
+        sections.append(self._build_city_reference(game_state))
+
         # 3. Tool summary (placeholder -- the actual tool schemas are sent
         #    alongside the message to the LLM; here we provide a brief guide.)
         sections.append(self._build_tool_summary())
+
+        # 3b. Tool usage tips
+        sections.append(self._build_tool_tips())
 
         # 4. Memory
         memory_context = memory.get_context()
@@ -185,11 +191,16 @@ class PromptBuilder:
         lines.append(f"### 将领 ({len(generals)}名)")
         for gen in generals:
             assignment = gen.assigned_army or "未分配"
+            if gen.assigned_army:
+                status_tag = "[不可用-已编入军队]"
+            else:
+                status_tag = "[可用]"
             lines.append(
                 f"  {gen.name}({gen.id}): "
                 f"武{gen.martial}/智{gen.intellect}/政{gen.politics}/"
                 f"魅{gen.charisma}/统{gen.command}, "
-                f"忠诚{gen.loyalty}, 位置{gen.location}, 分配{assignment}"
+                f"忠诚{gen.loyalty}, 位置{gen.location}, "
+                f"{status_tag} 分配{assignment}"
             )
 
         # -- Diplomacy --
@@ -249,6 +260,18 @@ class PromptBuilder:
     # ------------------------------------------------------------------
     # Helpers
     # ------------------------------------------------------------------
+
+    def _build_city_reference(self, game_state: GameState) -> str:
+        """Build a full city ID reference table for all cities on the map."""
+        lines = ["## 全图城市ID对照表"]
+        lines.append("以下是地图上所有城市的ID，使用工具时必须用这些ID：")
+        for city in sorted(game_state.cities.values(), key=lambda c: c.id):
+            owner_label = city.owner if city.owner else "无主"
+            lines.append(
+                f"  {city.id}: {city.name} ({owner_label}, "
+                f"繁荣{city.prosperity}, 地形{city.terrain.value})"
+            )
+        return "\n".join(lines)
 
     def _detect_threats(
         self, faction_id: str, game_state: GameState
@@ -357,6 +380,25 @@ class PromptBuilder:
             "### 情报工具\n"
             "  scout: 侦察 -- 侦察城市情报\n"
             "  view_situation: 查看局势 -- 了解全局/区域/局部形势\n"
+        )
+
+    def _build_tool_tips(self) -> str:
+        """Return tool usage tips to help AI avoid common errors."""
+        return (
+            "## 工具使用要点\n"
+            "1. **城池ID**: 使用城池时必须用系统提供的ID（如C01、Y01、T01等），"
+            "不要猜测或编造ID。如不确定，先用 view_situation 查看局势。\n"
+            "2. **将领分配状态**: 将领的\"分配\"字段若为 army_xxx_garrison，"
+            "表示该将领已被编入军队驻守，不能再用于 recruit_troops 或 develop_city。"
+            "只有\"分配\"为\"未分配\"的将领才能执行内政任务。\n"
+            "3. **将领位置**: develop_city 和 recruit_troops 要求将领必须"
+            "在该城池中。如果将领在其他城池，需要先通过 assign_general 将其"
+            "调往目标城池（但前提是该将领处于\"未分配\"状态）。\n"
+            "4. **建设项目投资额**: develop_city 的 investment 参数"
+            "必须在 5000 到 20000 之间（含）。\n"
+            "5. **行军粮草**: march_army 需要消耗粮草（约 troops × 0.5），"
+            "确保军队粮草充足后再行军。\n"
+            "6. **行动点限制**: 每个将领每回合行动点有限，注意查看将领行动点余额。\n"
         )
 
 

@@ -49,8 +49,8 @@ class RecruitTroopsTool(ToolBase):
     name: str = "recruit_troops"
     description: str = (
         "Recruit soldiers in a city.  The city must be owned by the faction, "
-        "the general must be in the city and available, and the faction must "
-        "have enough gold and the general must have AP."
+        "the general must be in the city and NOT already assigned to an army, "
+        "and the faction must have enough gold and the general must have AP."
     )
     parameters: Dict = {
         "type": "object",
@@ -269,9 +269,10 @@ class DevelopCityTool(ToolBase):
 
     name: str = "develop_city"
     description: str = (
-        "Start a building project in a city.  The general must be available "
-        "with AP, the city must not have an active project of the same type, "
-        "and the faction must have enough gold."
+        "Start a building project in a city.  The general must be in the "
+        "same city and NOT already assigned to an army.  The city must not "
+        "have an active project of the same type, and the faction must have "
+        "enough gold."
     )
     parameters: Dict = {
         "type": "object",
@@ -287,7 +288,7 @@ class DevelopCityTool(ToolBase):
             },
             "investment": {
                 "type": "integer",
-                "description": "Gold to invest in the project.",
+                "description": "Gold to invest in the project (must be between 5000 and 20000 inclusive).",
             },
             "general_id": {
                 "type": "string",
@@ -390,7 +391,8 @@ class AssignGeneralTool(ToolBase):
     description: str = (
         "Assign a general to garrison duty, lead an army, embassy work, "
         "or scout duty.  The general must be available (not captured, "
-        "not assigned elsewhere)."
+        "not already assigned to an army or task).  Generals already in "
+        "an army garrison cannot be reassigned without first being freed."
     )
     parameters: Dict = {
         "type": "object",

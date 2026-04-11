@@ -17,7 +17,7 @@ import json
 import logging
 import threading
 import time
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional
 
 from sanguo_game.agent.llm_client import LLMClient
 from sanguo_game.agent.memory import AgentMemory
@@ -46,6 +46,7 @@ class FactionAgent:
         self._tool_schemas: Optional[List[dict]] = None
         self.max_tool_calls_per_phase: int = 4  # limit actions per phase
         self._state_lock = state_lock
+        self._tool_kwargs: Dict = {}  # injected deps (message_broker, etc.)
 
     # ------------------------------------------------------------------
     # Tool registration
@@ -80,6 +81,7 @@ class FactionAgent:
         game_state: GameState,
         pending_messages: Optional[List[dict]] = None,
         time_budget: float = 30.0,
+        log_callback: Optional[Callable[[str], None]] = None,
     ) -> List[dict]:
         """Main agent decision loop for one phase.
 
@@ -142,6 +144,11 @@ class FactionAgent:
                     self.faction_id, iteration, exc,
                 )
                 break
+
+            # Log LLM thinking content
+            content = response.get("content", "")
+            if content and log_callback is not None:
+                log_callback(f"[{self.faction_id}] 思考: {content.strip()}")
 
             # Check for tool calls
             tool_call = self.llm.parse_tool_call(response)
@@ -227,10 +234,10 @@ class FactionAgent:
 
         try:
             if tool.is_read_only or self._state_lock is None:
-                result = tool(arguments, game_state)
+                result = tool(arguments, game_state, **self._tool_kwargs)
             else:
                 with self._state_lock:
-                    result = tool(arguments, game_state)
+                    result = tool(arguments, game_state, **self._tool_kwargs)
         except Exception as exc:
             logger.exception(
                 "Agent %s: tool %s raised an exception", self.faction_id, tool_name

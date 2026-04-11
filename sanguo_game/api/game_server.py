@@ -113,6 +113,17 @@ def parse_args() -> argparse.Namespace:
         default=True,
         help="Disable parallel LLM calls (run factions sequentially).",
     )
+    parser.add_argument(
+        "--max-concurrent",
+        type=int,
+        default=8,
+        help="Max concurrent LLM calls in parallel mode (default: 8).",
+    )
+    parser.add_argument(
+        "--log-file",
+        default=None,
+        help="Write turn summary, battles, and agent actions to this file.",
+    )
     return parser.parse_args()
 
 
@@ -159,6 +170,8 @@ class GameServer:
         save_path: Optional[str] = None,
         load_path: Optional[str] = None,
         parallel: bool = True,
+        max_concurrent: int = 8,
+        log_path: Optional[str] = None,
     ) -> None:
         self.mode = mode
         self.human_factions = set(human_factions or [])
@@ -171,6 +184,8 @@ class GameServer:
         self.save_path = save_path
         self.load_path = load_path
         self.parallel = parallel
+        self.max_concurrent = max_concurrent
+        self.log_path = log_path
 
         # Will be initialized later
         self.engine: Optional[GameEngine] = None
@@ -179,6 +194,31 @@ class GameServer:
         self.spectator: Optional[SpectatorAPI] = None
         self._state_lock = threading.Lock()
         self._llm_config: Optional[dict] = None
+        self._log_file = None  # opened in run()
+
+    # ------------------------------------------------------------------
+    # Log file helpers
+    # ------------------------------------------------------------------
+
+    def _open_log(self) -> None:
+        """Open the log file for writing."""
+        if self.log_path:
+            path = Path(self.log_path)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            self._log_file = open(path, "w", encoding="utf-8")
+            logger.info("Game log will be written to %s", self.log_path)
+
+    def _close_log(self) -> None:
+        """Close the log file."""
+        if self._log_file is not None:
+            self._log_file.close()
+            self._log_file = None
+
+    def _log(self, msg: str) -> None:
+        """Write a line to the game log file."""
+        if self._log_file is not None:
+            self._log_file.write(msg + "\n")
+            self._log_file.flush()
 
     # ------------------------------------------------------------------
     # Initialization
@@ -237,6 +277,8 @@ class GameServer:
         lock = self._state_lock if self.parallel else None
         agent = FactionAgent(faction_id=faction_id, llm_client=client, state_lock=lock)
         agent.register_all_tools()
+        # Inject tool dependencies
+        agent._tool_kwargs["message_broker"] = self.engine.message_broker
         self.agents[faction_id] = agent
 
     def _resolve_llm(self, faction_id: str) -> dict:
@@ -312,49 +354,52 @@ class GameServer:
         if self.engine is None:
             raise RuntimeError("GameServer not initialized. Call initialize() first.")
 
+        self._open_log()
         result: dict = {"winner": None, "type": None, "turns_played": 0}
 
-        while self.engine.state.turn <= self.max_turns:
-            turn = self.engine.state.turn
-            logger.info("=== Turn %d ===", turn)
+        try:
+            while self.engine.state.turn <= self.max_turns:
+                turn = self.engine.state.turn
+                logger.info("=== Turn %d ===", turn)
 
-            # Run the engine turn with an action callback so that AI
-            # agents act *during* phases 1 and 3 (while AP is allocated)
-            # rather than after all phases complete.
-            summary = self.engine.run_turn(
-                action_callback=self._on_action_phase,
-            )
+                # Run the engine turn with an action callback so that AI
+                # agents act *during* phases 1 and 3 (while AP is allocated)
+                # rather than after all phases complete.
+                summary = self.engine.run_turn(
+                    action_callback=self._on_action_phase,
+                )
 
-            # Record turn in spectator
-            if self.spectator is not None:
-                self.spectator.record_event(summary)
+                # Record turn in spectator
+                if self.spectator is not None:
+                    self.spectator.record_event(summary)
 
-            # Output
-            self.output_turn_summary(summary)
+                # Output
+                self.output_turn_summary(summary)
 
-            # Save
-            if self.save_path:
-                self.save_game(self.save_path)
+                # Save
+                if self.save_path:
+                    self.save_game(self.save_path)
 
-            # Check victory
-            victory = summary.get("victory")
-            if victory is not None:
-                result = victory
-                result["turns_played"] = turn
-                break
+                # Check victory
+                victory = summary.get("victory")
+                if victory is not None:
+                    result = victory
+                    result["turns_played"] = turn
+                    break
 
-            # Speed delay in AI sim mode
-            if self.mode == "ai_sim" and self.speed > 0:
-                time.sleep(self.speed)
-
-        else:
-            # Max turns reached without victory -- compute scores
-            result = {
-                "type": "turn_limit",
-                "winner": None,
-                "message": f"Max turns ({self.max_turns}) reached",
-                "turns_played": self.engine.state.turn,
-            }
+                # Speed delay in AI sim mode
+                if self.mode == "ai_sim" and self.speed > 0:
+                    time.sleep(self.speed)
+            else:
+                # Max turns reached without victory -- compute scores
+                result = {
+                    "type": "turn_limit",
+                    "winner": None,
+                    "message": f"Max turns ({self.max_turns}) reached",
+                    "turns_played": self.engine.state.turn,
+                }
+        finally:
+            self._close_log()
 
         return result
 
@@ -386,7 +431,7 @@ class GameServer:
                 self.run_ai_phase(fid)
             return
 
-        with ThreadPoolExecutor(max_workers=len(ai_factions)) as pool:
+        with ThreadPoolExecutor(max_workers=min(self.max_concurrent, len(ai_factions))) as pool:
             futures = {
                 pool.submit(self.run_ai_phase, fid): fid
                 for fid in ai_factions
@@ -435,11 +480,26 @@ class GameServer:
             results = agent.think_and_act(
                 game_state=self.engine.state,
                 pending_messages=pending_dicts,
+                log_callback=self._log,
             )
             logger.info(
                 "Agent %s: %d tool calls in phase",
                 faction_id, len(results),
             )
+
+            # Log tool call details
+            faction = self.engine.state.get_faction(faction_id)
+            faction_name = faction.name if faction else faction_id
+            for i, r in enumerate(results, 1):
+                args_str = ", ".join(
+                    f"{k}={v!r}" for k, v in r["arguments"].items()
+                    if k != "faction_id"
+                )
+                self._log(f"[{faction_name}] 行动 {i}: {r['tool_name']}({args_str})")
+                result_msg = r.get("result", {}).get("message", "")
+                success = r.get("result", {}).get("success", False)
+                status = "成功" if success else "失败"
+                self._log(f"  → {status}: {result_msg}")
 
             if results:
                 tool_names = [r["tool_name"] for r in results]
@@ -467,47 +527,116 @@ class GameServer:
     def output_turn_summary(self, summary: dict) -> None:
         """Output turn summary in configured format (text or jsonl).
 
-        Parameters
-        ----------
-        summary:
-            Turn summary dict from ``GameEngine.run_turn``.
+        Also writes a clean game log to the log file if configured.
         """
         if self.output_format == "jsonl":
             line = json.dumps(summary, ensure_ascii=False, default=str)
             print(line, flush=True)
-        else:
-            turn = summary.get("turn", "?")
-            victory = summary.get("victory")
-            phases = summary.get("phases", {})
 
-            # Phase 0 summary
-            phase0 = phases.get("phase_0", {})
-            season = phase0.get("season", "?")
+        # Build common data
+        turn = summary.get("turn", "?")
+        victory = summary.get("victory")
+        phases = summary.get("phases", {})
+        phase0 = phases.get("phase_0", {})
+        season = phase0.get("season", "?")
+        season_cn = {"spring": "春", "summer": "夏", "autumn": "秋", "winter": "冬"}.get(season, season)
 
-            # Battles
-            battles = []
-            for pk in ("phase_2", "phase_4"):
-                pd = phases.get(pk, {})
-                battles.extend(pd.get("battles", []))
-                battles.extend(pd.get("encounter_battles", []))
-                battles.extend(pd.get("siege_battles", []))
+        # Battles
+        battles = []
+        for pk in ("phase_2", "phase_4"):
+            pd = phases.get(pk, {})
+            battles.extend(pd.get("battles", []))
+            battles.extend(pd.get("encounter_battles", []))
+            battles.extend(pd.get("siege_battles", []))
 
-            # Faction statuses
-            faction_lines = []
-            if self.spectator is not None:
-                statuses = self.spectator.get_faction_status()
-                for fs in statuses:
-                    status_str = "ALIVE" if fs["is_alive"] else "DEAD"
-                    faction_lines.append(
+        # Faction statuses
+        faction_lines = []
+        if self.spectator is not None:
+            statuses = self.spectator.get_faction_status()
+            for fs in statuses:
+                status_str = "ALIVE" if fs["is_alive"] else "DEAD"
+                status_cn = "存活" if fs["is_alive"] else "灭亡"
+                faction_lines.append({
+                    "en": (
                         f"  {fs['name']:12s} [{status_str:5s}] "
                         f"Gold:{fs['gold']:>7d} Rep:{fs['reputation']:>5.1f} "
                         f"Cities:{fs['cities']} Troops:{fs['total_troops']}"
-                    )
+                    ),
+                    "cn": (
+                        f"  {fs['name']:12s} [{status_cn:4s}] "
+                        f"金:{fs['gold']:>7d} 声望:{fs['reputation']:>5.1f} "
+                        f"城市:{fs['cities']} 兵力:{fs['total_troops']}"
+                    ),
+                })
 
+        # --- Write to log file ---
+        self._log(f"================ 第 {turn} 回合 ({season_cn}) ================")
+
+        # Economy
+        economy = phase0.get("economy", {})
+        if economy:
+            self._log("--- 经济结算 ---")
+            for fid, eco in economy.items():
+                faction = self.engine.state.get_faction(fid) if self.engine else None
+                name = faction.name if faction else fid
+                income = eco.get("income", {})
+                maintenance = eco.get("maintenance", {})
+                gold_in = income.get("gold", 0)
+                grain_in = income.get("grain", 0)
+                gold_cost = maintenance.get("gold", 0)
+                grain_cost = maintenance.get("grain", 0)
+                self._log(
+                    f"  {name}: 金币收入{gold_in}/支出{gold_cost}, "
+                    f"粮草收入{grain_in}/支出{grain_cost}"
+                )
+
+        # Faction status
+        if faction_lines:
+            self._log("--- 势力状态 ---")
+            for fl in faction_lines:
+                self._log(fl["cn"])
+
+        # Battles
+        if battles:
+            self._log("--- 战斗 ---")
+            for b in battles:
+                attacker = b.get("attacker", "?")
+                defender = b.get("defender", "?")
+                city = b.get("city", b.get("location", "?"))
+                outcome = b.get("outcome", "?")
+                att_loss = b.get("attacker_casualties", 0)
+                def_loss = b.get("defender_casualties", 0)
+                captured = b.get("city_captured", False)
+                line = f"  {attacker} vs {defender} at {city} -> {outcome}"
+                if att_loss or def_loss:
+                    line += f" (攻方损失{att_loss}, 守方损失{def_loss})"
+                if captured:
+                    line += " [城池被攻占]"
+                self._log(line)
+
+        # Random events
+        random_events = phase0.get("random_events", [])
+        if random_events:
+            self._log("--- 随机事件 ---")
+            for ev in random_events:
+                self._log(f"  {ev.get('event_name', '?')} 影响了 {ev.get('target_faction', '?')}")
+
+        # Eliminations
+        for pk in ("phase_2", "phase_4"):
+            for elim in phases.get(pk, {}).get("eliminations", []):
+                self._log(f"--- {elim.get('name', elim.get('faction', '?'))} 已被消灭！---")
+
+        if victory:
+            self._log(f"=== 胜利: {victory} ===")
+
+        self._log("")
+
+        # --- Write to stdout ---
+        if self.output_format != "jsonl":
             print(f"\n--- Turn {turn} ({season}) ---")
             if faction_lines:
-                for line in faction_lines:
-                    print(line)
+                for fl in faction_lines:
+                    print(fl["en"])
             if battles:
                 print(f"Battles: {len(battles)}")
                 for b in battles:
@@ -618,6 +747,8 @@ def main() -> None:
         save_path=args.save,
         load_path=args.load,
         parallel=args.parallel,
+        max_concurrent=args.max_concurrent,
+        log_path=args.log_file,
     )
     server.initialize()
     result = server.run()

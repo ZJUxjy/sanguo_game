@@ -56,7 +56,10 @@ class MarchArmyTool(ToolBase):
     name: str = "march_army"
     description: str = (
         "Move an army to a target city.  The army must have a general, "
-        "not be already marching, and the faction must have available AP."
+        "not be already marching, and the faction must have available AP.  "
+        "Marching consumes grain proportional to troop count and terrain "
+        "(grain_needed = troops * terrain_coeff * 0.5).  Ensure the army "
+        "carries enough grain before marching."
     )
     parameters: Dict = {
         "type": "object",
@@ -107,6 +110,20 @@ class MarchArmyTool(ToolBase):
         terrain_key = target_city.terrain.value
         terrain_coeff = TERRAIN_MODIFIERS.get(terrain_key, {}).get("march", 1.0)
         grain_needed = int(army.troops.total * terrain_coeff * 0.5)
+
+        # Auto-supply from city grain stock if army is at a friendly city
+        current_city = game_state.get_city(army.position)
+        if (
+            army.grain < grain_needed
+            and current_city is not None
+            and current_city.owner == army.faction
+        ):
+            deficit = grain_needed - army.grain
+            transfer = min(deficit, current_city.grain_stock)
+            if transfer > 0:
+                army.grain += transfer
+                current_city.grain_stock -= transfer
+
         if army.grain < grain_needed:
             return ToolResult(
                 success=False,
@@ -135,6 +152,20 @@ class MarchArmyTool(ToolBase):
         # Calculate march time (distance x terrain coefficient)
         # For simplicity we use terrain_coeff directly as a proxy for distance
         march_time = round(terrain_coeff, 2)
+
+        # Auto-supply from city grain stock if army is at a friendly city
+        current_city = game_state.get_city(army.position)
+        grain_needed = int(army.troops.total * terrain_coeff * 0.5)
+        if (
+            army.grain < grain_needed
+            and current_city is not None
+            and current_city.owner == army.faction
+        ):
+            deficit = grain_needed - army.grain
+            transfer = min(deficit, current_city.grain_stock)
+            if transfer > 0:
+                army.grain += transfer
+                current_city.grain_stock -= transfer
 
         # Consume grain
         grain_consumed = int(army.troops.total * terrain_coeff * 0.5)
