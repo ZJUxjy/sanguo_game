@@ -43,6 +43,7 @@ class FactionAgent:
         self.memory = AgentMemory()
         self.prompt_builder = PromptBuilder(faction_id)
         self.tools: Dict[str, ToolBase] = {}  # registered tools
+        self._tool_schemas: Optional[List[dict]] = None
         self.max_tool_calls_per_phase: int = 4  # limit actions per phase
         self._state_lock = state_lock
 
@@ -53,6 +54,7 @@ class FactionAgent:
     def register_tool(self, tool: ToolBase) -> None:
         """Register a tool this agent can use."""
         self.tools[tool.name] = tool
+        self._tool_schemas = None  # invalidate cache
 
     def register_all_tools(self) -> None:
         """Register all 16 tools (military + domestic + diplomacy + intelligence)."""
@@ -61,6 +63,13 @@ class FactionAgent:
         for cls in tool_classes:
             tool = cls()
             self.register_tool(tool)
+
+    @property
+    def tool_schemas(self) -> List[dict]:
+        """Cached tool schemas for LLM calls."""
+        if self._tool_schemas is None:
+            self._tool_schemas = [tool.get_schema() for tool in self.tools.values()]
+        return self._tool_schemas
 
     # ------------------------------------------------------------------
     # Main decision loop
@@ -111,9 +120,6 @@ class FactionAgent:
                 "content": "请根据当前形势采取行动。",
             })
 
-        # Build tool schemas
-        tool_schemas = [tool.get_schema() for tool in self.tools.values()]
-
         # Tool call loop
         for iteration in range(self.max_tool_calls_per_phase):
             # Check time budget
@@ -128,7 +134,7 @@ class FactionAgent:
             try:
                 response = self.llm.chat(
                     messages=messages,
-                    tools=tool_schemas if tool_schemas else None,
+                    tools=self.tool_schemas or None,
                 )
             except Exception as exc:
                 logger.error(
@@ -270,12 +276,10 @@ class FactionAgent:
             {"role": "user", "content": user_message},
         ]
 
-        tool_schemas = [tool.get_schema() for tool in self.tools.values()]
-
         try:
             response = self.llm.chat(
                 messages=messages,
-                tools=tool_schemas if tool_schemas else None,
+                tools=self.tool_schemas or None,
             )
         except Exception as exc:
             logger.error(

@@ -392,11 +392,10 @@ class GameEngine:
         expired = self.negotiation.expire_old(self.state.turn)
         result["negotiations_expired"] = len(expired)
 
-        # 9. Situation reports -- stored on self so agents can access them
+        # 9. Situation reports
         self._situation_reports = {}
         for fid in self.state.factions:
             self._situation_reports[fid] = self.generate_situation_report(fid)
-        result["situation_reports"] = self._situation_reports
 
         # 10. Random events
         result["random_events"] = self.check_random_events()

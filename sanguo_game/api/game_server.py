@@ -422,7 +422,6 @@ class GameServer:
             for m in all_messages
         ]
 
-        # Feed situation report into agent memory before acting
         sitrep = self.engine.get_situation_report(faction_id)
         if sitrep:
             agent.memory.update_current_turn(

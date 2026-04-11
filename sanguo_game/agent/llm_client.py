@@ -248,6 +248,7 @@ class LLMClient:
         kwargs: dict = {
             "model": self.model,
             "messages": conv_messages,
+            "temperature": temperature,
             "max_tokens": max_tokens,
         }
         if system_text.strip():
