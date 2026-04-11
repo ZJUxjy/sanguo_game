@@ -10,6 +10,7 @@ Tools:
 
 from __future__ import annotations
 
+import logging
 from typing import Dict
 
 from sanguo_game.config import (
@@ -30,15 +31,10 @@ from sanguo_game.engine.game_state import (
     DiplomacyRelation,
     GameState,
 )
-from sanguo_game.engine.validator import validate_action_points
+from sanguo_game.engine.validator import validate_action_points, validate_faction_alive
 from sanguo_game.tools.base import ToolBase, ToolResult
 
-
-# =====================================================================
-# Shared negotiation tracker (tools use the same instance)
-# =====================================================================
-
-_negotiation_tracker = Negotiation()
+logger = logging.getLogger(__name__)
 
 
 # =====================================================================
@@ -89,30 +85,14 @@ class SendMessageTool(ToolBase):
         target_faction = params.get("target_faction", "")
 
         # Sender faction must exist and be alive
-        faction = game_state.get_faction(faction_id)
-        if faction is None:
-            return ToolResult(
-                success=False,
-                message=f"Faction '{faction_id}' not found",
-            )
-        if not faction.is_alive:
-            return ToolResult(
-                success=False,
-                message=f"Faction '{faction_id}' is eliminated",
-            )
+        result = validate_faction_alive(faction_id, game_state)
+        if not result.valid:
+            return ToolResult(success=False, message=result.reason)
 
         # Target faction must exist and be alive
-        target = game_state.get_faction(target_faction)
-        if target is None:
-            return ToolResult(
-                success=False,
-                message=f"Target faction '{target_faction}' not found",
-            )
-        if not target.is_alive:
-            return ToolResult(
-                success=False,
-                message=f"Target faction '{target_faction}' is eliminated",
-            )
+        result = validate_faction_alive(target_faction, game_state)
+        if not result.valid:
+            return ToolResult(success=False, message=result.reason)
 
         # Must have lord AP
         result = validate_action_points(faction_id, "lord", 1, game_state)
@@ -149,11 +129,15 @@ class SendMessageTool(ToolBase):
         assert faction is not None
 
         # Deduct lord AP
-        current_ap = faction.action_points.get("lord", 0)
-        faction.action_points["lord"] = max(0, current_ap - 1)
+        faction.deduct_ap("lord", 1)
 
-        # Get or create a message broker from kwargs, or use game_state
-        broker: MessageBroker = kwargs.get("message_broker", MessageBroker())
+        # Get message broker from kwargs (must be provided by the caller)
+        broker: MessageBroker = kwargs.get("message_broker")
+        if broker is None:
+            return ToolResult(
+                success=False,
+                message="message_broker not provided via kwargs; caller must supply one",
+            )
 
         # Get game_map from kwargs if available
         game_map = kwargs.get("game_map", None)
@@ -235,29 +219,13 @@ class FormAllianceTool(ToolBase):
         faction_id = params.get("faction_id", "")
         target_faction = params.get("target_faction", "")
 
-        faction = game_state.get_faction(faction_id)
-        if faction is None:
-            return ToolResult(
-                success=False,
-                message=f"Faction '{faction_id}' not found",
-            )
-        if not faction.is_alive:
-            return ToolResult(
-                success=False,
-                message=f"Faction '{faction_id}' is eliminated",
-            )
+        result = validate_faction_alive(faction_id, game_state)
+        if not result.valid:
+            return ToolResult(success=False, message=result.reason)
 
-        target = game_state.get_faction(target_faction)
-        if target is None:
-            return ToolResult(
-                success=False,
-                message=f"Target faction '{target_faction}' not found",
-            )
-        if not target.is_alive:
-            return ToolResult(
-                success=False,
-                message=f"Target faction '{target_faction}' is eliminated",
-            )
+        result = validate_faction_alive(target_faction, game_state)
+        if not result.valid:
+            return ToolResult(success=False, message=result.reason)
 
         # Not already allied
         diplo = game_state.get_diplomacy(faction_id, target_faction)
@@ -295,8 +263,7 @@ class FormAllianceTool(ToolBase):
         assert faction is not None
 
         # Deduct lord AP
-        current_ap = faction.action_points.get("lord", 0)
-        faction.action_points["lord"] = max(0, current_ap - 1)
+        faction.deduct_ap("lord", 1)
 
         # Call protocol
         result = protocol_form_alliance(faction_id, target_faction, terms, game_state)
@@ -354,29 +321,13 @@ class DeclareWarTool(ToolBase):
         faction_id = params.get("faction_id", "")
         target_faction = params.get("target_faction", "")
 
-        faction = game_state.get_faction(faction_id)
-        if faction is None:
-            return ToolResult(
-                success=False,
-                message=f"Faction '{faction_id}' not found",
-            )
-        if not faction.is_alive:
-            return ToolResult(
-                success=False,
-                message=f"Faction '{faction_id}' is eliminated",
-            )
+        result = validate_faction_alive(faction_id, game_state)
+        if not result.valid:
+            return ToolResult(success=False, message=result.reason)
 
-        target = game_state.get_faction(target_faction)
-        if target is None:
-            return ToolResult(
-                success=False,
-                message=f"Target faction '{target_faction}' not found",
-            )
-        if not target.is_alive:
-            return ToolResult(
-                success=False,
-                message=f"Target faction '{target_faction}' is eliminated",
-            )
+        result = validate_faction_alive(target_faction, game_state)
+        if not result.valid:
+            return ToolResult(success=False, message=result.reason)
 
         # Not already at war
         diplo = game_state.get_diplomacy(faction_id, target_faction)
@@ -404,8 +355,7 @@ class DeclareWarTool(ToolBase):
         assert faction is not None
 
         # Deduct lord AP
-        current_ap = faction.action_points.get("lord", 0)
-        faction.action_points["lord"] = max(0, current_ap - 1)
+        faction.deduct_ap("lord", 1)
 
         # Call protocol
         result = protocol_declare_war(
@@ -485,29 +435,13 @@ class NegotiatePeaceTool(ToolBase):
         faction_id = params.get("faction_id", "")
         target_faction = params.get("target_faction", "")
 
-        faction = game_state.get_faction(faction_id)
-        if faction is None:
-            return ToolResult(
-                success=False,
-                message=f"Faction '{faction_id}' not found",
-            )
-        if not faction.is_alive:
-            return ToolResult(
-                success=False,
-                message=f"Faction '{faction_id}' is eliminated",
-            )
+        result = validate_faction_alive(faction_id, game_state)
+        if not result.valid:
+            return ToolResult(success=False, message=result.reason)
 
-        target = game_state.get_faction(target_faction)
-        if target is None:
-            return ToolResult(
-                success=False,
-                message=f"Target faction '{target_faction}' not found",
-            )
-        if not target.is_alive:
-            return ToolResult(
-                success=False,
-                message=f"Target faction '{target_faction}' is eliminated",
-            )
+        result = validate_faction_alive(target_faction, game_state)
+        if not result.valid:
+            return ToolResult(success=False, message=result.reason)
 
         # Must be at war
         diplo = game_state.get_diplomacy(faction_id, target_faction)
@@ -523,6 +457,8 @@ class NegotiatePeaceTool(ToolBase):
             return ToolResult(success=False, message=result.reason)
 
         # Validate terms feasibility
+        faction = game_state.get_faction(faction_id)
+        assert faction is not None  # validated above
         terms = params.get("terms", {})
         tribute = terms.get("tribute", 0)
         if tribute < 0:
@@ -564,11 +500,19 @@ class NegotiatePeaceTool(ToolBase):
         assert faction is not None
 
         # Deduct lord AP
-        current_ap = faction.action_points.get("lord", 0)
-        faction.action_points["lord"] = max(0, current_ap - 1)
+        faction.deduct_ap("lord", 1)
+
+        # Get negotiation tracker from kwargs, or create one with a warning
+        negotiation_tracker: Negotiation = kwargs.get("negotiation_tracker")
+        if negotiation_tracker is None:
+            logger.warning(
+                "negotiation_tracker not provided via kwargs; "
+                "creating a new instance (may diverge from engine's tracker)"
+            )
+            negotiation_tracker = Negotiation()
 
         # Create negotiation
-        negotiation_id = _negotiation_tracker.start_negotiation(
+        negotiation_id = negotiation_tracker.start_negotiation(
             initiator=faction_id,
             target=target_faction,
             proposal=terms,

@@ -355,6 +355,16 @@ def validate_building_project(
 # ---------------------------------------------------------------------------
 
 
+def validate_faction_alive(faction_id: str, game_state: GameState) -> ValidationResult:
+    """Check that a faction exists and is alive (not eliminated)."""
+    faction = game_state.get_faction(faction_id)
+    if faction is None:
+        return ValidationResult(valid=False, reason=f"Faction '{faction_id}' not found")
+    if not faction.is_alive:
+        return ValidationResult(valid=False, reason=f"Faction '{faction_id}' is eliminated")
+    return ValidationResult(valid=True)
+
+
 def validate_march(
     army_id: str,
     target_city: str,

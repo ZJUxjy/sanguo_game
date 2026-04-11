@@ -84,6 +84,10 @@ class GameMap:
         """Return the full {city_id: City} mapping."""
         return dict(self._cities)
 
+    def city_exists(self, city_id: str) -> bool:
+        """Check if a city id exists in the map."""
+        return city_id in self._cities
+
     # ------------------------------------------------------------------
     # Graph / neighbour queries
     # ------------------------------------------------------------------

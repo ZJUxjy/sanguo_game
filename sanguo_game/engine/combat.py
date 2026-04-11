@@ -72,6 +72,16 @@ class BattleResult(BaseModel):
     defender_routed: bool = False
     reputation_change: float = 0.0
 
+    @property
+    def attacker_won(self) -> bool:
+        """True if the attacker achieved a victory outcome."""
+        return self.outcome in (
+            BattleOutcome.GREAT_VICTORY,
+            BattleOutcome.MINOR_VICTORY,
+            BattleOutcome.NARROW_VICTORY,
+            BattleOutcome.PYRRHIC_VICTORY,
+        )
+
 
 # ---------------------------------------------------------------------------
 # Combat power calculation
@@ -706,6 +716,10 @@ def _find_nearest_friendly_city(
 
     For simplicity, returns the closest city owned by the army's faction
     (by position string match or first available).
+
+    TODO: Replace this with map/pathfinding.py ``find_nearest_friendly_city``
+    once game_map is passed through apply_battle_result.  The pathfinding
+    version uses proper Dijkstra expansion instead of capital-first fallback.
     """
     faction_cities = game_state.get_faction_cities(army.faction)
     if not faction_cities:
@@ -768,13 +782,7 @@ def apply_battle_result(
                 gen.captured_by = defender_army.faction
     elif result.attacker_casualties > 0 and attacker_army.troops.total > 0:
         # Survived but took losses -- check if attacker needs to retreat
-        attacker_won = result.outcome in (
-            BattleOutcome.GREAT_VICTORY,
-            BattleOutcome.MINOR_VICTORY,
-            BattleOutcome.NARROW_VICTORY,
-            BattleOutcome.PYRRHIC_VICTORY,
-        )
-        if not attacker_won:
+        if not result.attacker_won:
             # Attacker lost but wasn't routed: retreat
             retreat_city = _find_nearest_friendly_city(attacker_army, game_state)
             if retreat_city:
@@ -804,25 +812,13 @@ def apply_battle_result(
         if gen and not gen.is_captured:
             gen.is_captured = True
             # Captured by the winning side
-            attacker_won = result.outcome in (
-                BattleOutcome.GREAT_VICTORY,
-                BattleOutcome.MINOR_VICTORY,
-                BattleOutcome.NARROW_VICTORY,
-                BattleOutcome.PYRRHIC_VICTORY,
-            )
-            gen.captured_by = attacker_army.faction if attacker_won else defender_army.faction
+            gen.captured_by = attacker_army.faction if result.attacker_won else defender_army.faction
 
     # 4. Handle city capture
     if result.city_captured and target_city_id:
         city = game_state.get_city(target_city_id)
         if city:
-            attacker_won = result.outcome in (
-                BattleOutcome.GREAT_VICTORY,
-                BattleOutcome.MINOR_VICTORY,
-                BattleOutcome.NARROW_VICTORY,
-                BattleOutcome.PYRRHIC_VICTORY,
-            )
-            if attacker_won:
+            if result.attacker_won:
                 city.owner = attacker_army.faction
                 # Move attacker army into the city
                 attacker_army.position = target_city_id
@@ -830,13 +826,7 @@ def apply_battle_result(
 
     # 5. Update reputation
     if result.reputation_change != 0:
-        attacker_won = result.outcome in (
-            BattleOutcome.GREAT_VICTORY,
-            BattleOutcome.MINOR_VICTORY,
-            BattleOutcome.NARROW_VICTORY,
-            BattleOutcome.PYRRHIC_VICTORY,
-        )
-        if attacker_won:
+        if result.attacker_won:
             faction = game_state.get_faction(attacker_army.faction)
             if faction:
                 faction.reputation = max(

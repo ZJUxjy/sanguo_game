@@ -662,6 +662,8 @@ class TestSendMessageTool:
     def test_send_message_success(self):
         gs = _make_game_state()
         tool = SendMessageTool()
+        from sanguo_game.diplomacy.message_broker import MessageBroker
+        broker = MessageBroker()
 
         result = tool(
             params={
@@ -671,6 +673,7 @@ class TestSendMessageTool:
                 "urgency": "normal",
             },
             game_state=gs,
+            message_broker=broker,
         )
 
         assert result.success is True
@@ -728,6 +731,8 @@ class TestSendMessageTool:
     def test_send_message_deducts_ap(self):
         gs = _make_game_state()
         tool = SendMessageTool()
+        from sanguo_game.diplomacy.message_broker import MessageBroker
+        broker = MessageBroker()
 
         initial_ap = gs.factions["faction_1"].action_points["lord"]
         tool(
@@ -737,6 +742,7 @@ class TestSendMessageTool:
                 "content": "Hello",
             },
             game_state=gs,
+            message_broker=broker,
         )
 
         assert gs.factions["faction_1"].action_points["lord"] == initial_ap - 1

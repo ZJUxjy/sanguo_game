@@ -8,6 +8,7 @@ convenience helpers for retreat / path-length queries.
 from __future__ import annotations
 
 import heapq
+from collections import deque
 from typing import TYPE_CHECKING, List, Optional, Set, Tuple
 
 from sanguo_game.map.map_data import GameMap
@@ -33,9 +34,9 @@ def dijkstra(
     ValueError
         If *start* or *end* is not in the map, or no path exists.
     """
-    if start not in game_map.get_all_cities():
+    if not game_map.city_exists(start):
         raise ValueError(f"Unknown city id: {start!r}")
-    if end not in game_map.get_all_cities():
+    if not game_map.city_exists(end):
         raise ValueError(f"Unknown city id: {end!r}")
 
     # min-heap of (cumulative_cost, city_id)
@@ -101,10 +102,10 @@ def bfs_reachable(game_map: GameMap, start: str, max_distance: int) -> Set[str]:
         City ids (including *start*) within range.
     """
     visited: dict[str, int] = {start: 0}
-    queue: List[Tuple[int, str]] = [(0, start)]
+    queue: deque[Tuple[int, str]] = deque([(0, start)])
 
     while queue:
-        dist_so_far, node = queue.pop(0)  # FIFO for BFS
+        dist_so_far, node = queue.popleft()  # FIFO for BFS
         for nbr, road in game_map.get_adjacent_cities(node):
             new_dist = dist_so_far + road.distance
             if new_dist <= max_distance and (nbr not in visited or new_dist < visited[nbr]):

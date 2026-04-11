@@ -152,8 +152,7 @@ class MarchArmyTool(ToolBase):
         # Deduct lord AP
         faction = game_state.get_faction(army.faction)
         if faction:
-            current_ap = faction.action_points.get("lord", 0)
-            faction.action_points["lord"] = max(0, current_ap - 1)
+            faction.deduct_ap("lord", 1)
 
         # Set army state
         army.status = ArmyStatus.MARCHING
@@ -249,8 +248,7 @@ class SiegeCityTool(ToolBase):
         # Deduct lord AP
         faction = game_state.get_faction(army.faction)
         if faction:
-            current_ap = faction.action_points.get("lord", 0)
-            faction.action_points["lord"] = max(0, current_ap - 1)
+            faction.deduct_ap("lord", 1)
 
         # Set army status
         army.status = ArmyStatus.SIEGING
@@ -531,15 +529,7 @@ class BreakoutTool(ToolBase):
             terrain=terrain,
         )
 
-        attacker_won = battle_result.outcome in (
-            BattleOutcome.GREAT_VICTORY,
-            BattleOutcome.MINOR_VICTORY,
-            BattleOutcome.NARROW_VICTORY,
-            BattleOutcome.PYRRHIC_VICTORY,
-        )
-
-        if attacker_won:
-            # Move to break direction, clear SURROUNDED
+        if battle_result.attacker_won:
             old_position = army.position
             army.status = ArmyStatus.FIELD
             army.position = break_dir
@@ -586,14 +576,7 @@ class BreakoutTool(ToolBase):
             if army.id in game_state.armies and extra_casualties > 0:
                 total = army.troops.total
                 to_remove = min(extra_casualties, total)
-                # Remove proportionally from recruit tier first
-                for q in ("recruit", "regular", "veteran", "elite"):
-                    if to_remove <= 0:
-                        break
-                    count = getattr(army.troops, q, 0)
-                    remove = min(count, to_remove)
-                    setattr(army.troops, q, count - remove)
-                    to_remove -= remove
+                army.troops.remove_troops(to_remove)
 
             # Stay SURROUNDED
             if army.id in game_state.armies:
@@ -877,8 +860,7 @@ class MassBattleTool(ToolBase):
 
         # Deduct lord AP (cost 2)
         if faction:
-            current_ap = faction.action_points.get("lord", 0)
-            faction.action_points["lord"] = max(0, current_ap - 2)
+            faction.deduct_ap("lord", 2)
 
         # Aggregate friendly CP
         city = game_state.get_city(location)
@@ -950,13 +932,6 @@ class MassBattleTool(ToolBase):
         )
 
         # Distribute casualties proportionally to other participating armies
-        attacker_won = battle_result.outcome in (
-            BattleOutcome.GREAT_VICTORY,
-            BattleOutcome.MINOR_VICTORY,
-            BattleOutcome.NARROW_VICTORY,
-            BattleOutcome.PYRRHIC_VICTORY,
-        )
-
         casualties_by_army: Dict[str, int] = {}
         total_friendly_troops = sum(a.troops.total for a in armies)
         total_enemy_troops = sum(a.troops.total for a in enemy_armies)
@@ -970,13 +945,7 @@ class MassBattleTool(ToolBase):
                 army_casualties = int(battle_result.attacker_casualties * share)
                 if army_casualties > 0 and army.troops.total > 0:
                     to_remove = min(army_casualties, army.troops.total)
-                    for q in ("recruit", "regular", "veteran", "elite"):
-                        if to_remove <= 0:
-                            break
-                        count = getattr(army.troops, q, 0)
-                        remove = min(count, to_remove)
-                        setattr(army.troops, q, count - remove)
-                        to_remove -= remove
+                    army.troops.remove_troops(to_remove)
                 casualties_by_army[army.id] = army_casualties
 
         # Distribute defender casualties proportionally
@@ -988,13 +957,7 @@ class MassBattleTool(ToolBase):
                 army_casualties = int(battle_result.defender_casualties * share)
                 if army_casualties > 0 and army.troops.total > 0:
                     to_remove = min(army_casualties, army.troops.total)
-                    for q in ("recruit", "regular", "veteran", "elite"):
-                        if to_remove <= 0:
-                            break
-                        count = getattr(army.troops, q, 0)
-                        remove = min(count, to_remove)
-                        setattr(army.troops, q, count - remove)
-                        to_remove -= remove
+                    army.troops.remove_troops(to_remove)
                 casualties_by_army[army.id] = army_casualties
 
         # Record primary combatant casualties too

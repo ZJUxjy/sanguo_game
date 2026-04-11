@@ -22,6 +22,7 @@ from sanguo_game.agent.llm_client import LLMClient
 from sanguo_game.agent.memory import AgentMemory
 from sanguo_game.agent.prompt_builder import PromptBuilder
 from sanguo_game.engine.game_state import GameState
+from sanguo_game.tools import get_all_tool_classes
 from sanguo_game.tools.base import ToolBase, ToolResult
 
 logger = logging.getLogger(__name__)
@@ -51,57 +52,8 @@ class FactionAgent:
         self.tools[tool.name] = tool
 
     def register_all_tools(self) -> None:
-        """Register all 16 tools (military + domestic + diplomacy + intelligence).
-
-        Imports are done locally to avoid circular imports at module level.
-        """
-        from sanguo_game.tools.military import (
-            BreakoutTool,
-            MarchArmyTool,
-            MassBattleTool,
-            SetAmbushTool,
-            SiegeCityTool,
-            SurroundArmyTool,
-        )
-        from sanguo_game.tools.domestic import (
-            RecruitTroopsTool,
-            CollectTaxTool,
-            DevelopCityTool,
-            AssignGeneralTool,
-        )
-        from sanguo_game.tools.diplomacy import (
-            SendMessageTool,
-            FormAllianceTool,
-            DeclareWarTool,
-            NegotiatePeaceTool,
-        )
-        from sanguo_game.tools.intelligence import (
-            ScoutTool,
-            ViewSituationTool,
-        )
-
-        tool_classes = [
-            # Military (6)
-            MarchArmyTool,
-            SiegeCityTool,
-            SurroundArmyTool,
-            BreakoutTool,
-            SetAmbushTool,
-            MassBattleTool,
-            # Domestic (4)
-            RecruitTroopsTool,
-            CollectTaxTool,
-            DevelopCityTool,
-            AssignGeneralTool,
-            # Diplomacy (4)
-            SendMessageTool,
-            FormAllianceTool,
-            DeclareWarTool,
-            NegotiatePeaceTool,
-            # Intelligence (2)
-            ScoutTool,
-            ViewSituationTool,
-        ]
+        """Register all 16 tools (military + domestic + diplomacy + intelligence)."""
+        tool_classes = get_all_tool_classes()
 
         for cls in tool_classes:
             tool = cls()

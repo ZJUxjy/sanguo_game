@@ -93,6 +93,7 @@ class GameEngine:
         self.message_broker = MessageBroker()
         self.negotiation = Negotiation()
         self.turn_log: List[dict] = []
+        self._events: Optional[List[dict]] = None  # cached events data
 
     # ------------------------------------------------------------------
     # Initialisation
@@ -179,9 +180,7 @@ class GameEngine:
             self.state.generals[entry["id"]] = general
 
         # --- Create garrison armies for each owned city ---
-        with open(cities_json, encoding="utf-8") as f:
-            cities_raw = json.load(f)
-
+        # Reuse cities_raw from the first load instead of reading cities.json again
         for entry in cities_raw:
             owner = entry.get("initial_owner")
             garrison_size = entry.get("initial_garrison", 0)
@@ -265,6 +264,13 @@ class GameEngine:
 
         # --- Set season ---
         self.state.season = Season(get_season(self.state.turn))
+
+        # --- Cache events data ---
+        try:
+            with open(events_json, encoding="utf-8") as f:
+                self._events = json.load(f)
+        except (FileNotFoundError, json.JSONDecodeError):
+            self._events = []
 
     def _set_alliance(self, faction_a: str, faction_b: str, terms: dict) -> None:
         """Helper to set an alliance between two factions."""
@@ -847,27 +853,21 @@ class GameEngine:
                 self.state.armies[rebel_army.id] = rebel_army
 
                 # Remove troops from original army
-                remove = split_troops
-                for quality in ("recruit", "regular", "veteran", "elite"):
-                    if remove <= 0:
-                        break
-                    count = getattr(army.troops, quality)
-                    actual = min(count, remove)
-                    setattr(army.troops, quality, count - actual)
-                    remove -= actual
+                army.troops.remove_troops(split_troops)
 
         # Set war
         diplo = self.state.get_diplomacy("ma_teng", "han_sui_rebel")
         diplo.relation = DiplomacyRelation.AT_WAR
         diplo.war_turn = self.state.turn
 
-        # Reset erxin
+        # Capture erxin_before BEFORE resetting
+        erxin_before = faction.han_sui_erxin
         faction.han_sui_erxin = 0.0
 
         return {
             "type": "rebellion",
             "new_faction": "han_sui_rebel",
-            "erxin_before": faction.han_sui_erxin,
+            "erxin_before": erxin_before,
         }
 
     # ------------------------------------------------------------------
@@ -885,11 +885,8 @@ class GameEngine:
         if random.random() > 0.10:
             return events
 
-        try:
-            events_json_path = self.data_dir / "events.json"
-            with open(events_json_path, encoding="utf-8") as f:
-                events_raw = json.load(f)
-        except (FileNotFoundError, json.JSONDecodeError):
+        events_raw = self._events
+        if not events_raw:
             return events
 
         # Filter events by current season
@@ -954,13 +951,7 @@ class GameEngine:
             loss_rate = effects["garrison_loss_rate"]
             for army in self.state.get_faction_armies(target.id):
                 losses = int(army.troops.total * loss_rate)
-                for quality in ("recruit", "regular", "veteran", "elite"):
-                    if losses <= 0:
-                        break
-                    count = getattr(army.troops, quality)
-                    actual = min(count, losses)
-                    setattr(army.troops, quality, count - actual)
-                    losses -= actual
+                army.troops.remove_troops(losses)
 
         events.append({
             "event_id": event["id"],

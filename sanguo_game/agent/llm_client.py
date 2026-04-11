@@ -39,6 +39,44 @@ class LLMClient:
         """
         self.provider = provider or LLM_DEFAULT_PROVIDER
         self.model = model or LLM_MODELS["default"]
+        self._openai_client = None
+        self._anthropic_client = None
+
+    def _get_openai_client(self):
+        """Lazily create and cache the OpenAI client."""
+        if self._openai_client is None:
+            if not OPENAI_API_KEY:
+                raise RuntimeError(
+                    "OPENAI_API_KEY is not set. "
+                    "Please set the OPENAI_API_KEY environment variable."
+                )
+            try:
+                from openai import OpenAI  # type: ignore[import-untyped]
+            except ImportError as exc:
+                raise ImportError(
+                    "The 'openai' package is required for the OpenAI backend. "
+                    "Install it with: pip install openai"
+                ) from exc
+            self._openai_client = OpenAI(api_key=OPENAI_API_KEY)
+        return self._openai_client
+
+    def _get_anthropic_client(self):
+        """Lazily create and cache the Anthropic client."""
+        if self._anthropic_client is None:
+            if not ANTHROPIC_API_KEY:
+                raise RuntimeError(
+                    "ANTHROPIC_API_KEY is not set. "
+                    "Please set the ANTHROPIC_API_KEY environment variable."
+                )
+            try:
+                import anthropic  # type: ignore[import-untyped]
+            except ImportError as exc:
+                raise ImportError(
+                    "The 'anthropic' package is required for the Anthropic backend. "
+                    "Install it with: pip install anthropic"
+                ) from exc
+            self._anthropic_client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
+        return self._anthropic_client
 
     # ------------------------------------------------------------------
     # Public API
@@ -98,20 +136,7 @@ class LLMClient:
         temperature: float,
         max_tokens: int,
     ) -> dict:
-        if not OPENAI_API_KEY:
-            raise RuntimeError(
-                "OPENAI_API_KEY is not set. "
-                "Please set the OPENAI_API_KEY environment variable."
-            )
-        try:
-            from openai import OpenAI  # type: ignore[import-untyped]
-        except ImportError as exc:
-            raise ImportError(
-                "The 'openai' package is required for the OpenAI backend. "
-                "Install it with: pip install openai"
-            ) from exc
-
-        client = OpenAI(api_key=OPENAI_API_KEY)
+        client = self._get_openai_client()
 
         kwargs: dict = {
             "model": self.model,
@@ -158,20 +183,7 @@ class LLMClient:
         temperature: float,
         max_tokens: int,
     ) -> dict:
-        if not ANTHROPIC_API_KEY:
-            raise RuntimeError(
-                "ANTHROPIC_API_KEY is not set. "
-                "Please set the ANTHROPIC_API_KEY environment variable."
-            )
-        try:
-            import anthropic  # type: ignore[import-untyped]
-        except ImportError as exc:
-            raise ImportError(
-                "The 'anthropic' package is required for the Anthropic backend. "
-                "Install it with: pip install anthropic"
-            ) from exc
-
-        client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
+        client = self._get_anthropic_client()
 
         # Anthropic API separates system message from the conversation.
         system_text = ""

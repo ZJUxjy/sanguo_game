@@ -7,6 +7,7 @@ delivery time based on geographic distance between faction capitals.
 
 from __future__ import annotations
 
+import math
 import uuid
 from typing import TYPE_CHECKING, List, Optional
 
@@ -88,7 +89,6 @@ class MessageBroker:
 
         delivery_turn = turn + delivery_time
         # Round up to next full turn for integer delivery_turn field
-        import math
         delivery_turn_int = math.ceil(delivery_turn)
 
         message = Message(

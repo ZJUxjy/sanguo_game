@@ -25,12 +25,14 @@ from sanguo_game.config import (
 from sanguo_game.engine.game_state import (
     Army,
     City,
+    DiplomacyRelation,
     FactionState,
     GameState,
     SoldierQuality,
     TroopComposition,
 )
 from sanguo_game.map.map_data import GameMap
+from sanguo_game.map.pathfinding import dijkstra
 
 
 # ---------------------------------------------------------------------------
@@ -38,13 +40,14 @@ from sanguo_game.map.map_data import GameMap
 # ---------------------------------------------------------------------------
 
 
-def _building_multiplier(building_level: int) -> float:
+def _building_multiplier(building_level: int, building_type: str = "market") -> float:
     """Calculate the multiplier from a building level.
 
-    Level 1 = 1.0, level 5 = 1.6.
-    Formula: 1.0 + (level - 1) * 0.15
+    Uses per-building effect_per_level from config.BUILDING_PROJECTS.
+    Formula: 1.0 + (level - 1) * effect_per_level
     """
-    return 1.0 + (building_level - 1) * 0.15
+    effect = BUILDING_PROJECTS.get(building_type, {}).get("effect_per_level", 0.15)
+    return 1.0 + (building_level - 1) * effect
 
 
 def _get_building_level(city: City, building_type: str) -> int:
@@ -75,8 +78,8 @@ def calculate_city_income(
     base_gold = prosperity_data["gold"]
     base_grain = prosperity_data["grain"]
 
-    market_level = _building_multiplier(_get_building_level(city, "market"))
-    farm_level = _building_multiplier(_get_building_level(city, "farm"))
+    market_level = _building_multiplier(_get_building_level(city, "market"), "market")
+    farm_level = _building_multiplier(_get_building_level(city, "farm"), "farm")
 
     enemy_ratio = get_enemy_field_ratio(city.id, city.owner, game_state)
 
@@ -289,17 +292,8 @@ def apply_desertion(
         if deserters == 0:
             continue
 
-        remaining = deserters
-        # Remove from lowest quality first: recruit -> regular -> veteran -> elite
-        for quality_name in ("recruit", "regular", "veteran", "elite"):
-            if remaining <= 0:
-                break
-            current = getattr(army.troops, quality_name)
-            removed = min(current, remaining)
-            setattr(army.troops, quality_name, current - removed)
-            remaining -= removed
-
-        total_deserters += deserters - remaining
+        actual_removed = army.troops.remove_troops(deserters)
+        total_deserters += actual_removed
 
     return total_deserters
 
@@ -331,7 +325,6 @@ def get_enemy_field_ratio(
                 # For simplicity, any non-friendly army at the city counts as enemy
                 # presence that disrupts economy
                 diplomacy = game_state.get_diplomacy(faction_id, army.faction)
-                from sanguo_game.engine.game_state import DiplomacyRelation
 
                 if diplomacy.relation == DiplomacyRelation.AT_WAR:
                     enemy_troops += troop_count
@@ -407,8 +400,6 @@ def transport_grain(
 
     # Calculate path and raw grid distance using the map
     try:
-        from sanguo_game.map.pathfinding import dijkstra
-
         path, _cost = dijkstra(game_map, from_city, to_city)
         # Sum raw grid distances along the path
         distance = 0

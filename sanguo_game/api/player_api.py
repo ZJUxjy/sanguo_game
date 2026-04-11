@@ -14,6 +14,7 @@ from sanguo_game.engine.game_state import (
     DiplomacyRelation,
     FactionState,
 )
+from sanguo_game.tools import get_all_tool_classes
 from sanguo_game.tools.base import ToolBase, ToolResult
 
 
@@ -46,49 +47,7 @@ class PlayerAPI:
 
         Mirrors ``FactionAgent.register_all_tools``.
         """
-        from sanguo_game.tools.military import (
-            BreakoutTool,
-            MarchArmyTool,
-            MassBattleTool,
-            SetAmbushTool,
-            SiegeCityTool,
-            SurroundArmyTool,
-        )
-        from sanguo_game.tools.domestic import (
-            RecruitTroopsTool,
-            CollectTaxTool,
-            DevelopCityTool,
-            AssignGeneralTool,
-        )
-        from sanguo_game.tools.diplomacy import (
-            SendMessageTool,
-            FormAllianceTool,
-            DeclareWarTool,
-            NegotiatePeaceTool,
-        )
-        from sanguo_game.tools.intelligence import (
-            ScoutTool,
-            ViewSituationTool,
-        )
-
-        tool_classes = [
-            MarchArmyTool,
-            SiegeCityTool,
-            SurroundArmyTool,
-            BreakoutTool,
-            SetAmbushTool,
-            MassBattleTool,
-            RecruitTroopsTool,
-            CollectTaxTool,
-            DevelopCityTool,
-            AssignGeneralTool,
-            SendMessageTool,
-            FormAllianceTool,
-            DeclareWarTool,
-            NegotiatePeaceTool,
-            ScoutTool,
-            ViewSituationTool,
-        ]
+        tool_classes = get_all_tool_classes()
 
         for cls in tool_classes:
             self.register_tool(cls())

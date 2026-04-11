@@ -145,8 +145,7 @@ class RecruitTroopsTool(ToolBase):
 
         # Deduct general AP
         if faction:
-            current_ap = faction.action_points.get(general_id, 0)
-            faction.action_points[general_id] = max(0, current_ap - 1)
+            faction.deduct_ap(general_id, 1)
 
         garrison_size = garrison.troops.total
 
@@ -350,8 +349,7 @@ class DevelopCityTool(ToolBase):
 
         # Deduct general AP
         if faction:
-            current_ap = faction.action_points.get(general_id, 0)
-            faction.action_points[general_id] = max(0, current_ap - 1)
+            faction.deduct_ap(general_id, 1)
 
         # Create building project
         building_project = BuildingProject(
@@ -525,8 +523,7 @@ class AssignGeneralTool(ToolBase):
 
         # Deduct AP
         if faction and ap_cost > 0:
-            current_ap = faction.action_points.get(general_id, 0)
-            faction.action_points[general_id] = max(0, current_ap - ap_cost)
+            faction.deduct_ap(general_id, ap_cost)
 
         return ToolResult(
             success=True,

@@ -316,7 +316,6 @@ DUEL_LOSER_MORALE_PENALTY: Final = 0.20
 MESSAGE_DELIVERY_ADJACENT: Final = 0.5  # turns
 MESSAGE_DELIVERY_FAR: Final = 2  # max turns
 
-# Surrounded army double supply consumption
 SIEGE_PREP_TIME_SMALL: Final = 1.0  # <10k troops
 SIEGE_PREP_TIME_LARGE: Final = 0.5  # >=10k troops
 

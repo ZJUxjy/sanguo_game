@@ -127,6 +127,18 @@ class TroopComposition(BaseModel):
         """Return troop count for a specific quality level."""
         return getattr(self, quality.value, 0)
 
+    def remove_troops(self, count: int) -> int:
+        """Remove troops from lowest quality first. Returns actual removed."""
+        removed = 0
+        for quality in ("recruit", "regular", "veteran", "elite"):
+            if removed >= count:
+                break
+            available = getattr(self, quality)
+            to_remove = min(available, count - removed)
+            setattr(self, quality, available - to_remove)
+            removed += to_remove
+        return removed
+
 
 class Building(BaseModel):
     building_type: BuildingType
@@ -228,6 +240,11 @@ class FactionState(BaseModel):
     han_sui_erxin: float = 40.0
     inactive_turns: int = 0  # for reputation inactivity penalty
 
+    def deduct_ap(self, key: str, amount: int) -> None:
+        """Deduct action points for a given key (e.g. 'lord' or a general_id)."""
+        current = self.action_points.get(key, 0)
+        self.action_points[key] = max(0, current - amount)
+
 
 class Message(BaseModel):
     id: str
@@ -250,7 +267,7 @@ class BattleRecord(BaseModel):
     location: str
     attacker_cp: float
     defender_cp: float
-    result: str  # "大胜"/"小胜"/"险胜"/"惨胜"/"战败"/"溃败"
+    result: str  # "大胜"/"小胜"/"险胜"/"惨胜"/"战败"/"溃败" -- should match combat.BattleOutcome values
     attacker_casualties: int
     defender_casualties: int
     city_captured: bool = False
