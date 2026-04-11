@@ -648,14 +648,23 @@ class GameEngine:
         return False
 
     def _check_three_way_truce(self, alive_factions: list) -> Optional[dict]:
-        """Check if all alive factions have been at peace for VICTORY_TRUCE_TURNS."""
+        """Check if all alive factions have been at peace for VICTORY_TRUCE_TURNS.
+
+        Requires that no pair is at war AND that at least
+        VICTORY_TRUCE_TURNS have passed without any war having occurred
+        (or since the last war ended).
+        """
         for i, fa in enumerate(alive_factions):
             for fb in alive_factions[i + 1:]:
                 diplo = self.state.get_diplomacy(fa.id, fb.id)
                 if diplo.relation == DiplomacyRelation.AT_WAR:
                     return None
-                # Check peace duration
-                if diplo.war_turn is not None:
+                # If never been at war, require the game to have run
+                # for at least VICTORY_TRUCE_TURNS.
+                if diplo.war_turn is None:
+                    if self.state.turn < VICTORY_TRUCE_TURNS:
+                        return None
+                else:
                     turns_since_war = self.state.turn - diplo.war_turn
                     if turns_since_war < VICTORY_TRUCE_TURNS:
                         return None
