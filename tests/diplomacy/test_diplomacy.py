@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
 
 from sanguo_game.config import REPUTATION_DIPLOMACY, REPUTATION_RANGE
 from sanguo_game.diplomacy.message_broker import MessageBroker
@@ -18,13 +17,10 @@ from sanguo_game.diplomacy.protocol import (
 from sanguo_game.engine.game_state import (
     City,
     DiplomacyRelation,
-    DiplomacyState,
     FactionState,
     GameState,
-    Message,
     TerrainType,
 )
-from sanguo_game.tools.base import ToolResult
 from sanguo_game.tools.diplomacy import (
     DeclareWarTool,
     FormAllianceTool,
@@ -161,7 +157,7 @@ class TestMessageBroker:
         broker = MessageBroker()
         gs = _make_game_state()
 
-        msg = broker.send_message(
+        broker.send_message(
             sender="faction_1",
             recipient="faction_2",
             content="Test",
@@ -627,7 +623,7 @@ class TestNegotiation:
     def test_get_active_negotiations(self):
         neg = Negotiation()
         neg.start_negotiation("faction_1", "faction_2", {}, turn=1)
-        neg_id2 = neg.start_negotiation("faction_1", "faction_3", {}, turn=1)
+        neg.start_negotiation("faction_1", "faction_3", {}, turn=1)
 
         active_f1 = neg.get_active_negotiations("faction_1")
         assert len(active_f1) == 2

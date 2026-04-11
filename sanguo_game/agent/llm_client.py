@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Dict, List, Optional
+from typing import List, Optional
 
 from sanguo_game.config import (
     ANTHROPIC_API_KEY,

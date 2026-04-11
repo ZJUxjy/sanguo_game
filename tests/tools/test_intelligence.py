@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import random
 
-import pytest
 
 from sanguo_game.engine.game_state import (
     Army,
@@ -23,7 +22,6 @@ from sanguo_game.engine.game_state import (
     TroopComposition,
     TurnPhase,
 )
-from sanguo_game.tools.base import ToolResult
 from sanguo_game.tools.intelligence import (
     ScoutTool,
     ViewSituationTool,

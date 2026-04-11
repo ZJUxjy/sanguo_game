@@ -2,13 +2,7 @@
 
 from __future__ import annotations
 
-import pytest
 
-from sanguo_game.config import (
-    BUILDING_PROJECTS,
-    PROSPERITY_INCOME,
-    RECRUIT_GOLD_PER_SOLDIER,
-)
 from sanguo_game.engine.game_state import (
     Army,
     ArmyStatus,
@@ -24,7 +18,6 @@ from sanguo_game.engine.game_state import (
     TroopComposition,
     TurnPhase,
 )
-from sanguo_game.tools.base import ToolResult
 from sanguo_game.tools.domestic import (
     AssignGeneralTool,
     CollectTaxTool,
@@ -236,7 +229,7 @@ class TestRecruitTroopsTool:
     def test_recruit_adds_to_existing_garrison(self) -> None:
         """Recruiting should add to an existing garrison army."""
         garrison = _make_army(
-            f"garrison_city_a",
+            "garrison_city_a",
             faction="faction_1",
             troops=_make_troops(regular=3000),
             position="city_a",

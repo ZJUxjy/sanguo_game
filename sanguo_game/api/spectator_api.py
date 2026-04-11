@@ -10,7 +10,6 @@ from __future__ import annotations
 from typing import Dict, List, Optional
 
 from sanguo_game.engine.game_engine import GameEngine
-from sanguo_game.engine.game_state import BattleRecord
 
 
 class SpectatorAPI:

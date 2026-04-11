@@ -18,14 +18,10 @@ from sanguo_game.config import (
     RECRUIT_GOLD_PER_SOLDIER,
 )
 from sanguo_game.engine.game_state import (
-    Army,
     ArmyStatus,
     BuildingType,
-    City,
     DiplomacyRelation,
-    FactionState,
     GameState,
-    General,
 )
 
 

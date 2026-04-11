@@ -14,19 +14,9 @@ import uuid
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
-# Type alias for the action callback injected by GameServer during
-# action phases (phase 1 and phase 3).  Receives the ordered list of
-# faction IDs that should act.
-ActionCallback = Callable[[List[str]], None]
-
 from sanguo_game.config import (
-    AMBUSH_DURATION_TURNS,
     BUILDING_PROJECTS,
-    CITIES_JSON,
     DATA_DIR,
-    EVENTS_JSON,
-    FACTIONS_JSON,
-    GENERALS_JSON,
     GENERAL_AP_PER_HALF_TURN,
     INSTABILITY_BASE_DRIFT,
     INSTABILITY_GOLD_LOW_OFFSET,
@@ -35,7 +25,6 @@ from sanguo_game.config import (
     INSTABILITY_REPUTATION_HIGH_OFFSET,
     INSTABILITY_REPUTATION_HIGH_THRESHOLD,
     INSTABILITY_SPLIT_TROOP_RATIO,
-    INSTABILITY_VICTORY_OFFSET,
     LORD_AP_PER_HALF_TURN,
     MAX_TURNS,
     REPUTATION_INACTION_PENALTY,
@@ -51,7 +40,6 @@ from sanguo_game.config import (
     get_season,
 )
 from sanguo_game.engine.combat import (
-    BattleResult,
     BattleType,
     apply_battle_result,
     resolve_battle,
@@ -61,13 +49,10 @@ from sanguo_game.engine.economy import settle_economy
 from sanguo_game.engine.game_state import (
     Army,
     ArmyStatus,
-    BattleRecord,
     Building,
     BuildingProject,
-    BuildingType,
     City,
     DiplomacyRelation,
-    DiplomacyState,
     FactionState,
     GameState,
     General,
@@ -81,6 +66,11 @@ from sanguo_game.engine.game_state import (
 from sanguo_game.map.map_data import GameMap
 from sanguo_game.diplomacy.message_broker import MessageBroker
 from sanguo_game.diplomacy.negotiation import Negotiation
+
+# Type alias for the action callback injected by GameServer during
+# action phases (phase 1 and phase 3).  Receives the ordered list of
+# faction IDs that should act.
+ActionCallback = Callable[[List[str]], None]
 
 
 class GameEngine:

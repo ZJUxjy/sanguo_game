@@ -4,30 +4,13 @@ from __future__ import annotations
 
 import json
 import sys
-import tempfile
 from pathlib import Path
-from typing import Dict
 from unittest.mock import MagicMock, patch
 
 import pytest
 
 from sanguo_game.api.game_server import GameServer, parse_args
-from sanguo_game.api.spectator_api import SpectatorAPI
 from sanguo_game.engine.game_engine import GameEngine, create_game_engine
-from sanguo_game.engine.game_state import (
-    Army,
-    ArmyStatus,
-    City,
-    FactionState,
-    GameState,
-    General,
-    GeneralType,
-    Season,
-    TerrainType,
-    TroopComposition,
-    TurnPhase,
-)
-from sanguo_game.map.map_data import GameMap
 
 
 # ---------------------------------------------------------------------------

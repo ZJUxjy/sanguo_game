@@ -15,15 +15,17 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import sys
 import time
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import TYPE_CHECKING, Dict, List, Optional
 
 from sanguo_game.api.player_api import PlayerAPI
 from sanguo_game.api.spectator_api import SpectatorAPI
 from sanguo_game.config import MAX_TURNS
 from sanguo_game.engine.game_engine import GameEngine, create_game_engine
+
+if TYPE_CHECKING:
+    from sanguo_game.agent.faction_agent import FactionAgent
 
 logger = logging.getLogger(__name__)
 

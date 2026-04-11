@@ -9,16 +9,10 @@ Tools:
 from __future__ import annotations
 
 import random
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 from sanguo_game.engine.game_state import (
-    Army,
-    ArmyStatus,
-    City,
-    DiplomacyRelation,
-    FactionState,
     GameState,
-    General,
 )
 from sanguo_game.tools.base import ToolBase, ToolResult
 
@@ -370,7 +364,6 @@ class ViewSituationTool(ToolBase):
     def _local_intel(self, faction_id: str, game_state: GameState) -> Dict:
         """Local intelligence: dynamics adjacent to faction territory."""
         faction_cities = game_state.get_faction_cities(faction_id)
-        faction_city_ids = {c.id for c in faction_cities}
 
         # Gather adjacent dynamics: cities where faction has presence
         # plus armies at or near those cities

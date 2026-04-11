@@ -10,11 +10,9 @@ Tools:
 
 from __future__ import annotations
 
-import uuid
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 from sanguo_game.config import (
-    BUILDING_PROJECTS,
     PROSPERITY_INCOME,
     RECRUIT_GOLD_PER_SOLDIER,
 )
@@ -22,23 +20,16 @@ from sanguo_game.engine.economy import calculate_city_income
 from sanguo_game.engine.game_state import (
     Army,
     ArmyStatus,
-    Building,
     BuildingProject,
     BuildingType,
-    City,
-    FactionState,
     GameState,
-    General,
     TroopComposition,
 )
 from sanguo_game.engine.validator import (
-    validate_action_points,
     validate_city_ownership,
     validate_develop,
     validate_general_available,
-    validate_general_in_city,
     validate_recruit,
-    validate_resources,
 )
 from sanguo_game.tools.base import ToolBase, ToolResult
 

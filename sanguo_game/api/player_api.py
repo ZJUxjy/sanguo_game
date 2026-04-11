@@ -7,13 +7,9 @@ faction-scoped views and action execution with ownership validation.
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 from sanguo_game.engine.game_engine import GameEngine
-from sanguo_game.engine.game_state import (
-    DiplomacyRelation,
-    FactionState,
-)
 from sanguo_game.tools import get_all_tool_classes
 from sanguo_game.tools.base import ToolBase, ToolResult
 

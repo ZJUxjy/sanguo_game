@@ -2,16 +2,12 @@
 
 from __future__ import annotations
 
-import json
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
-import pytest
 
 from sanguo_game.agent.faction_agent import FactionAgent
 from sanguo_game.agent.llm_client import LLMClient
 from sanguo_game.engine.game_state import (
-    Army,
-    ArmyStatus,
     City,
     FactionState,
     GameState,
@@ -19,7 +15,6 @@ from sanguo_game.engine.game_state import (
     GeneralType,
     Season,
     TerrainType,
-    TroopComposition,
     TurnPhase,
 )
 from sanguo_game.tools.base import ToolBase, ToolResult

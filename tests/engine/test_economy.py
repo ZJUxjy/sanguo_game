@@ -9,12 +9,8 @@ from pathlib import Path
 import pytest
 
 from sanguo_game.config import (
-    BUILDING_PROJECTS,
-    GRAIN_TRANSPORT_MODES,
-    MORALE_SUPPLY_SHORTAGE,
     PROSPERITY_INCOME,
     SEASON_FACTORS,
-    SHORTAGE_LEVELS,
     SOLDIER_QUALITY,
     get_season,
 )
@@ -598,7 +594,7 @@ class TestApplyShortagePenalties:
         shortage = ShortageResult(
             resource="grain", level="severe", shortage_amount=500, shortage_ratio=0.6
         )
-        events = apply_shortage_penalties("f1", shortage, gs)
+        apply_shortage_penalties("f1", shortage, gs)
         assert general.loyalty == 77  # -3 for severe
         assert army.morale == pytest.approx(0.75)  # -0.25 for severe
         # 8% desertion from 1000 = 80

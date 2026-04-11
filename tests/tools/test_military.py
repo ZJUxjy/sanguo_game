@@ -4,22 +4,16 @@ from __future__ import annotations
 
 import random
 
-import pytest
 
 from sanguo_game.config import (
     AMBUSH_DURATION_TURNS,
-    BREAKOUT_FAILURE_EXTRA_CASUALTY,
-    MASS_BATTLE_MIN_TROOPS,
 )
 from sanguo_game.engine.game_state import (
     Army,
     ArmyStatus,
-    BattleType,
     Building,
     BuildingType,
     City,
-    DiplomacyRelation,
-    DiplomacyState,
     FactionState,
     GameState,
     General,
@@ -763,7 +757,7 @@ class TestBreakoutTool:
         fac1 = _make_faction("faction_1", capital="city_b")
         fac2 = _make_faction("faction_2")
 
-        gs = _make_game_state(
+        _make_game_state(
             armies=[surrounded, enemy],
             cities=[_make_city("city_a"), city_b],
             factions=[fac1, fac2],

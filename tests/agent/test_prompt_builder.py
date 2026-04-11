@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
 
 from sanguo_game.agent.memory import AgentMemory, MemoryEntry
 from sanguo_game.agent.prompt_builder import (

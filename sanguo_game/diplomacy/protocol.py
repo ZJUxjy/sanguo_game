@@ -7,12 +7,11 @@ returning ``ToolResult`` with the outcome.
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional
+from typing import List, Optional
 
 from sanguo_game.config import REPUTATION_DIPLOMACY, REPUTATION_RANGE
 from sanguo_game.engine.game_state import (
     DiplomacyRelation,
-    DiplomacyState,
     GameState,
 )
 from sanguo_game.tools.base import ToolResult

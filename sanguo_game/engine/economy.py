@@ -8,7 +8,7 @@ cycle executed at the start of every turn (Phase 0).
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Tuple
 
 from pydantic import BaseModel
 
@@ -23,12 +23,9 @@ from sanguo_game.config import (
     get_season,
 )
 from sanguo_game.engine.game_state import (
-    Army,
     City,
     DiplomacyRelation,
-    FactionState,
     GameState,
-    SoldierQuality,
     TroopComposition,
 )
 from sanguo_game.map.map_data import GameMap

@@ -3,35 +3,28 @@
 from __future__ import annotations
 
 import json
-import tempfile
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict
 
 import pytest
 
 from sanguo_game.config import (
     GENERAL_AP_PER_HALF_TURN,
-    INSTABILITY_REBELLION_THRESHOLD,
     LORD_AP_PER_HALF_TURN,
     MAX_TURNS,
     REPUTATION_INACTION_PENALTY,
     REPUTATION_INACTION_THRESHOLD,
     REPUTATION_NATURAL_DECAY,
     REPUTATION_RANGE,
-    VICTORY_DOMINATION_CITIES_RATIO,
-    VICTORY_EMPEROR_CITIES_RATIO,
-    VICTORY_EMPEROR_MIN_REPUTATION,
 )
 from sanguo_game.engine.game_engine import GameEngine, create_game_engine
 from sanguo_game.engine.game_state import (
     Army,
     ArmyStatus,
-    Building,
     BuildingProject,
     BuildingType,
     City,
     DiplomacyRelation,
-    DiplomacyState,
     FactionState,
     GameState,
     General,

@@ -150,7 +150,7 @@ class PromptBuilder:
             return "\n".join(lines)
 
         # -- Resources --
-        lines.append(f"### 资源")
+        lines.append("### 资源")
         lines.append(f"  金币: {faction.gold}")
         lines.append(f"  声望: {faction.reputation:.1f}")
 

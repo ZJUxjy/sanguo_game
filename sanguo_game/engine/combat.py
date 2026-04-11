@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import random
 from enum import Enum
-from typing import Dict, List, Optional, Tuple
+from typing import List, Optional, Tuple
 
 from pydantic import BaseModel, Field
 
@@ -20,7 +20,6 @@ from sanguo_game.config import (
     BATTLE_INTENSITY,
     COMBAT_RANDOM_RANGE,
     ENCOUNTER_FIRST_STRIKE_BONUS,
-    MASS_BATTLE_MIN_TROOPS,
     MAX_FORTIFICATION_BONUS,
     MORALE_RANGE,
     REPUTATION_BATTLE_BASE,

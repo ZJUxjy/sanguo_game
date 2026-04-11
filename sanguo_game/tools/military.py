@@ -12,19 +12,15 @@ Tools:
 
 from __future__ import annotations
 
-import random
-from typing import Dict, List, Optional
+from typing import Dict, List
 
 from sanguo_game.config import (
     AMBUSH_DURATION_TURNS,
     BREAKOUT_FAILURE_EXTRA_CASUALTY,
-    GRAIN_CARRY_TURNS,
     MASS_BATTLE_MIN_TROOPS,
     TERRAIN_MODIFIERS,
 )
 from sanguo_game.engine.combat import (
-    BattleOutcome,
-    BattleResult,
     apply_battle_result,
     calculate_combat_power,
     resolve_battle,
@@ -36,13 +32,9 @@ from sanguo_game.engine.game_state import (
     BattleType,
     GameState,
     TerrainType,
-    TroopComposition,
 )
 from sanguo_game.engine.validator import (
     validate_action_points,
-    validate_army_has_general,
-    validate_army_ownership,
-    validate_army_status,
     validate_march,
     validate_siege,
 )
@@ -530,7 +522,6 @@ class BreakoutTool(ToolBase):
         )
 
         if battle_result.attacker_won:
-            old_position = army.position
             army.status = ArmyStatus.FIELD
             army.position = break_dir
 
@@ -898,12 +889,6 @@ class MassBattleTool(ToolBase):
                 },
                 state_changes={},
             )
-
-        # Aggregate enemy CP
-        total_enemy_cp = sum(
-            calculate_combat_power(a, game_state, is_attacker=False, terrain=terrain)
-            for a in enemy_armies
-        )
 
         # Simulate battle outcome using resolve_battle between aggregated
         # forces.  We use the largest army from each side as the "primary"

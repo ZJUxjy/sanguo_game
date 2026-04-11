@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 
-from sanguo_game.config import TERRAIN_MODIFIERS
 from sanguo_game.engine.game_state import City, GameState, TerrainType
 from sanguo_game.map.map_data import GameMap
 

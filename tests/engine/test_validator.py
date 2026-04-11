@@ -2,17 +2,14 @@
 
 from __future__ import annotations
 
-import pytest
 
 from sanguo_game.config import (
-    BUILDING_PROJECTS,
     MAX_FIELD_ARMIES,
     RECRUIT_GOLD_PER_SOLDIER,
 )
 from sanguo_game.engine.game_state import (
     Army,
     ArmyStatus,
-    BattleType,
     Building,
     BuildingProject,
     BuildingType,

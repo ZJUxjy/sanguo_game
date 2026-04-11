@@ -8,12 +8,11 @@ truth; all engine modules and agents read from / write to one shared instance.
 from __future__ import annotations
 
 from enum import Enum
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 
 from pydantic import BaseModel, Field, computed_field
 
 from sanguo_game.config import (
-    SEASON_ORDER,
     SOLDIER_QUALITY,
     get_season,
 )

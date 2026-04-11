@@ -7,8 +7,6 @@ import random
 import pytest
 
 from sanguo_game.config import (
-    BATTLE_INTENSITY,
-    COMBAT_RANDOM_RANGE,
     SOLDIER_QUALITY,
     TERRAIN_MODIFIERS,
 )
