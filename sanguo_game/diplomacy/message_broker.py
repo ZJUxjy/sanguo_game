@@ -120,6 +120,10 @@ class MessageBroker:
         delivered: List[Message] = []
         remaining: List[Message] = []
 
+        # Clear previously delivered messages so AI only sees messages
+        # delivered in the current turn (not accumulated history).
+        self.delivered_messages.clear()
+
         for msg in self.pending_messages:
             if msg.delivery_turn <= current_turn and not msg.is_delivered:
                 msg.is_delivered = True
@@ -164,7 +168,7 @@ class MessageBroker:
             that are tracked by this broker.
         """
         return [
-            m for m in self.pending_messages
+            m for m in self.pending_messages + self.delivered_messages
             if m.recipient == faction_id or m.sender == faction_id
         ]
 

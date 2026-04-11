@@ -499,7 +499,6 @@ class TestBug1ActionTimingCallback:
         server.engine = engine
 
         called_factions = []
-        original_run_ai = server.run_ai_phase
 
         def mock_run_ai(fid):
             called_factions.append(fid)

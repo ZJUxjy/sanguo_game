@@ -1094,20 +1094,44 @@ class TestMessageBrokerDeliveryRetention:
         assert len(delivered_msgs) == 1
         assert delivered_msgs[0].content == "urgent alliance proposal"
 
-    def test_multiple_deliveries_accumulate(self):
-        """Messages from multiple turns accumulate in delivered_messages."""
+    def test_delivered_messages_cleared_each_turn(self):
+        """deliver_pending clears old delivered messages, keeping only current turn's."""
         broker = MessageBroker()
-        msg1 = broker.send_message(
+        # Send a message that delivers on turn 2
+        broker.send_message(
             sender="f1", recipient="f2", content="msg1",
             turn=1, urgency="urgent", game_map=None, cities={},
         )
-        msg2 = broker.send_message(
+        # Deliver on turn 10
+        broker.deliver_pending(current_turn=10)
+        assert len(broker.get_delivered_for("f2")) == 1
+
+        # Simulate next turn: send a new message and deliver
+        # The old msg1 is gone from pending (already delivered), so only
+        # the new message appears.  The old delivered messages are cleared.
+        broker.send_message(
+            sender="f3", recipient="f2", content="msg2",
+            turn=3, urgency="normal", game_map=None, cities={},
+        )
+        broker.deliver_pending(current_turn=10)
+        # Only msg2 should be visible (msg1 was cleared, msg2 just delivered)
+        delivered = broker.get_delivered_for("f2")
+        assert len(delivered) == 1
+        assert delivered[0].content == "msg2"
+
+    def test_same_turn_multiple_messages(self):
+        """Multiple messages delivered in the same call are all visible."""
+        broker = MessageBroker()
+        broker.send_message(
+            sender="f1", recipient="f2", content="msg1",
+            turn=1, urgency="urgent", game_map=None, cities={},
+        )
+        broker.send_message(
             sender="f3", recipient="f2", content="msg2",
             turn=1, urgency="normal", game_map=None, cities={},
         )
 
-        broker.deliver_pending(current_turn=msg1.delivery_turn)
-        broker.deliver_pending(current_turn=msg2.delivery_turn)
+        broker.deliver_pending(current_turn=10)
 
         all_delivered = broker.get_delivered_for("f2")
         assert len(all_delivered) == 2
