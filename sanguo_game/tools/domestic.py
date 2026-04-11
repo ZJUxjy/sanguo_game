@@ -173,6 +173,7 @@ class CollectTaxTool(ToolBase):
     """
 
     name: str = "collect_tax"
+    is_read_only: bool = True
     description: str = (
         "View income breakdown for a specific city or all faction cities. "
         "Income is automatically collected each turn; this tool is for "

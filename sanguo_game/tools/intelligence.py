@@ -31,6 +31,7 @@ class ScoutTool(ToolBase):
     """
 
     name: str = "scout"
+    is_read_only: bool = True
     description: str = (
         "Scout a city for military and economic intelligence. "
         "Light scouting gives approximate information; deep scouting "
@@ -213,6 +214,7 @@ class ViewSituationTool(ToolBase):
     """
 
     name: str = "view_situation"
+    is_read_only: bool = True
     description: str = (
         "View the strategic situation.  Global scope shows each faction's "
         "city count and estimated troops.  Regional scope shows cities and "

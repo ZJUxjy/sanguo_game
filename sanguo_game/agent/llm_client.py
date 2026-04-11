@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from typing import List, Optional
 
 from sanguo_game.config import (
@@ -26,7 +27,13 @@ logger = logging.getLogger(__name__)
 class LLMClient:
     """LLM API wrapper supporting OpenAI and Anthropic backends."""
 
-    def __init__(self, provider: Optional[str] = None, model: Optional[str] = None):
+    def __init__(
+        self,
+        provider: Optional[str] = None,
+        model: Optional[str] = None,
+        base_url: Optional[str] = None,
+        api_key: Optional[str] = None,
+    ):
         """Initialize LLM client.
 
         Parameters
@@ -36,16 +43,25 @@ class LLMClient:
             ``LLM_DEFAULT_PROVIDER`` from config.
         model:
             Model identifier.  Falls back to ``LLM_MODELS["default"]``.
+        base_url:
+            Custom API base URL (e.g. proxy endpoint).  Falls back to
+            ``OPENAI_API_BASE`` or ``ANTHROPIC_API_BASE`` env var.
+        api_key:
+            API key override.  Falls back to ``OPENAI_API_KEY`` or
+            ``ANTHROPIC_API_KEY`` env var.
         """
         self.provider = provider or LLM_DEFAULT_PROVIDER
         self.model = model or LLM_MODELS["default"]
+        self.base_url = base_url
+        self.api_key = api_key
         self._openai_client = None
         self._anthropic_client = None
 
     def _get_openai_client(self):
         """Lazily create and cache the OpenAI client."""
         if self._openai_client is None:
-            if not OPENAI_API_KEY:
+            key = self.api_key or OPENAI_API_KEY
+            if not key:
                 raise RuntimeError(
                     "OPENAI_API_KEY is not set. "
                     "Please set the OPENAI_API_KEY environment variable."
@@ -57,13 +73,18 @@ class LLMClient:
                     "The 'openai' package is required for the OpenAI backend. "
                     "Install it with: pip install openai"
                 ) from exc
-            self._openai_client = OpenAI(api_key=OPENAI_API_KEY)
+            url = self.base_url or os.environ.get("OPENAI_API_BASE")
+            kwargs = {"api_key": key}
+            if url:
+                kwargs["base_url"] = url
+            self._openai_client = OpenAI(**kwargs)
         return self._openai_client
 
     def _get_anthropic_client(self):
         """Lazily create and cache the Anthropic client."""
         if self._anthropic_client is None:
-            if not ANTHROPIC_API_KEY:
+            key = self.api_key or ANTHROPIC_API_KEY
+            if not key:
                 raise RuntimeError(
                     "ANTHROPIC_API_KEY is not set. "
                     "Please set the ANTHROPIC_API_KEY environment variable."
@@ -75,7 +96,11 @@ class LLMClient:
                     "The 'anthropic' package is required for the Anthropic backend. "
                     "Install it with: pip install anthropic"
                 ) from exc
-            self._anthropic_client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
+            url = self.base_url or os.environ.get("ANTHROPIC_API_BASE")
+            kwargs = {"api_key": key}
+            if url:
+                kwargs["base_url"] = url
+            self._anthropic_client = anthropic.Anthropic(**kwargs)
         return self._anthropic_client
 
     # ------------------------------------------------------------------
@@ -186,11 +211,37 @@ class LLMClient:
         client = self._get_anthropic_client()
 
         # Anthropic API separates system message from the conversation.
+        # We also need to convert OpenAI-style tool_call/tool messages to
+        # Anthropic's content block format.
         system_text = ""
         conv_messages: List[dict] = []
         for msg in messages:
             if msg["role"] == "system":
                 system_text += msg.get("content", "") + "\n"
+            elif msg["role"] == "assistant" and msg.get("tool_calls"):
+                # Convert OpenAI assistant tool_calls to Anthropic tool_use content blocks
+                content_blocks = []
+                if msg.get("content"):
+                    content_blocks.append({"type": "text", "text": msg["content"]})
+                for tc in msg["tool_calls"]:
+                    func = tc.get("function", {})
+                    content_blocks.append({
+                        "type": "tool_use",
+                        "id": tc.get("id", ""),
+                        "name": func.get("name", ""),
+                        "input": json.loads(func.get("arguments", "{}")) if isinstance(func.get("arguments"), str) else func.get("arguments", {}),
+                    })
+                conv_messages.append({"role": "assistant", "content": content_blocks})
+            elif msg["role"] == "tool":
+                # Convert OpenAI tool result to Anthropic user message with tool_result block
+                conv_messages.append({
+                    "role": "user",
+                    "content": [{
+                        "type": "tool_result",
+                        "tool_use_id": msg.get("tool_call_id", ""),
+                        "content": msg.get("content", ""),
+                    }],
+                })
             else:
                 conv_messages.append(msg)
 
@@ -202,10 +253,27 @@ class LLMClient:
         if system_text.strip():
             kwargs["system"] = system_text.strip()
         if tools:
-            kwargs["tools"] = tools
+            kwargs["tools"] = self._convert_tools_to_anthropic(tools)
 
         response = client.messages.create(**kwargs)
         return self._parse_anthropic_response(response)
+
+    @staticmethod
+    def _convert_tools_to_anthropic(tools: List[dict]) -> List[dict]:
+        """Convert OpenAI-format tool schemas to Anthropic format.
+
+        OpenAI: {"type": "function", "function": {"name", "description", "parameters"}}
+        Anthropic: {"name", "description", "input_schema"}
+        """
+        anthropic_tools = []
+        for tool in tools:
+            func = tool.get("function", tool)
+            anthropic_tools.append({
+                "name": func.get("name", ""),
+                "description": func.get("description", ""),
+                "input_schema": func.get("parameters", {"type": "object", "properties": {}}),
+            })
+        return anthropic_tools
 
     @staticmethod
     def _parse_anthropic_response(response) -> dict:

@@ -34,6 +34,7 @@ class ToolBase(ABC):
     name: str
     description: str  # Used for function calling schema
     parameters: Dict  # JSON schema for parameters
+    is_read_only: bool = False  # True if tool never mutates GameState
 
     @abstractmethod
     def validate_params(self, params: Dict, game_state: GameState) -> ToolResult:

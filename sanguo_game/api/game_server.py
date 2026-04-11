@@ -15,7 +15,9 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import TYPE_CHECKING, Dict, List, Optional
 
@@ -78,6 +80,11 @@ def parse_args() -> argparse.Namespace:
         help="LLM model name for AI agents.",
     )
     parser.add_argument(
+        "--llm-config",
+        default=None,
+        help="Path to per-faction LLM config JSON (overrides --llm-provider/model per faction).",
+    )
+    parser.add_argument(
         "--output",
         choices=["jsonl", "text"],
         default="text",
@@ -98,6 +105,13 @@ def parse_args() -> argparse.Namespace:
         type=float,
         default=2.0,
         help="Seconds between turns in AI sim mode (default: 2).",
+    )
+    parser.add_argument(
+        "--no-parallel",
+        dest="parallel",
+        action="store_false",
+        default=True,
+        help="Disable parallel LLM calls (run factions sequentially).",
     )
     return parser.parse_args()
 
@@ -138,27 +152,33 @@ class GameServer:
         human_factions: Optional[List[str]] = None,
         llm_provider: Optional[str] = None,
         llm_model: Optional[str] = None,
+        llm_config_path: Optional[str] = None,
         max_turns: int = MAX_TURNS,
         output_format: str = "text",
         speed: float = 2.0,
         save_path: Optional[str] = None,
         load_path: Optional[str] = None,
+        parallel: bool = True,
     ) -> None:
         self.mode = mode
         self.human_factions = set(human_factions or [])
         self.llm_provider = llm_provider
         self.llm_model = llm_model
+        self.llm_config_path = llm_config_path
         self.max_turns = max_turns
         self.output_format = output_format
         self.speed = speed
         self.save_path = save_path
         self.load_path = load_path
+        self.parallel = parallel
 
         # Will be initialized later
         self.engine: Optional[GameEngine] = None
         self.agents: Dict[str, "FactionAgent"] = {}
         self.players: Dict[str, PlayerAPI] = {}
         self.spectator: Optional[SpectatorAPI] = None
+        self._state_lock = threading.Lock()
+        self._llm_config: Optional[dict] = None
 
     # ------------------------------------------------------------------
     # Initialization
@@ -198,17 +218,77 @@ class GameServer:
         )
 
     def _create_agent(self, faction_id: str) -> None:
-        """Create a FactionAgent for the given faction."""
+        """Create a FactionAgent for the given faction.
+
+        Uses per-faction LLM config if available, otherwise falls back
+        to the global CLI --llm-provider/--llm-model settings.
+        """
         from sanguo_game.agent.faction_agent import FactionAgent
         from sanguo_game.agent.llm_client import LLMClient
 
+        cfg = self._resolve_llm(faction_id)
+
         client = LLMClient(
-            provider=self.llm_provider,
-            model=self.llm_model,
+            provider=cfg.get("provider"),
+            model=cfg.get("model"),
+            base_url=cfg.get("base_url"),
+            api_key=cfg.get("api_key"),
         )
-        agent = FactionAgent(faction_id=faction_id, llm_client=client)
+        lock = self._state_lock if self.parallel else None
+        agent = FactionAgent(faction_id=faction_id, llm_client=client, state_lock=lock)
         agent.register_all_tools()
         self.agents[faction_id] = agent
+
+    def _resolve_llm(self, faction_id: str) -> dict:
+        """Resolve LLM config dict for a faction.
+
+        Priority: per-faction config > config default > CLI overrides > code default.
+        """
+        # Lazy-load config on first call
+        if self._llm_config is None:
+            self._llm_config = self._load_llm_config()
+
+        # Per-faction override
+        faction_cfg = self._llm_config.get("factions", {}).get(faction_id)
+        if faction_cfg:
+            return faction_cfg
+
+        # Config default
+        default_cfg = dict(self._llm_config.get("default", {}))
+        if self.llm_provider and not default_cfg.get("provider"):
+            default_cfg["provider"] = self.llm_provider
+        if self.llm_model and not default_cfg.get("model"):
+            default_cfg["model"] = self.llm_model
+
+        return default_cfg
+
+    def _load_llm_config(self) -> dict:
+        """Load per-faction LLM config from JSON file.
+
+        Returns a dict with ``default`` and ``factions`` keys.
+        If no config path is set, returns minimal defaults.
+        """
+        if not self.llm_config_path:
+            return {
+                "default": {
+                    "provider": self.llm_provider,
+                    "model": self.llm_model,
+                },
+                "factions": {},
+            }
+
+        config_path = Path(self.llm_config_path)
+        if not config_path.exists():
+            logger.warning("LLM config not found: %s", config_path)
+            return {"default": {}, "factions": {}}
+
+        try:
+            data = json.loads(config_path.read_text(encoding="utf-8"))
+            logger.info("Loaded LLM config from %s", config_path)
+            return data
+        except (json.JSONDecodeError, OSError) as exc:
+            logger.error("Failed to load LLM config: %s", exc)
+            return {"default": {}, "factions": {}}
 
     # ------------------------------------------------------------------
     # Main game loop
@@ -285,27 +365,45 @@ class GameServer:
     def _on_action_phase(self, faction_order: List[str]) -> None:
         """Callback invoked by the engine during action phases (1 & 3).
 
-        Iterates over the ordered faction list and lets each AI agent
-        act while its AP is still allocated.
+        In parallel mode, all AI agents run concurrently using a thread
+        pool.  State-changing tool calls are serialized via a shared
+        lock; read-only tools run freely.
+
+        In serial mode (--no-parallel), agents run one by one.
 
         Parameters
         ----------
         faction_order:
             Ordered list of faction IDs (by reputation, descending).
         """
-        for fid in faction_order:
-            faction = self.engine.state.get_faction(fid)
-            if faction is None or not faction.is_alive:
-                continue
-            if fid in self.agents:
+        ai_factions = [
+            fid for fid in faction_order
+            if fid in self.agents
+        ]
+
+        if not self.parallel or len(ai_factions) <= 1:
+            for fid in ai_factions:
                 self.run_ai_phase(fid)
-            # Human players act through PlayerAPI externally
+            return
+
+        with ThreadPoolExecutor(max_workers=len(ai_factions)) as pool:
+            futures = {
+                pool.submit(self.run_ai_phase, fid): fid
+                for fid in ai_factions
+            }
+            for future in as_completed(futures):
+                fid = futures[future]
+                if future.exception():
+                    logger.error(
+                        "Agent %s: thread raised %s", fid, future.exception(),
+                    )
 
     def run_ai_phase(self, faction_id: str) -> None:
         """Run one AI agent's action phase.
 
         Calls ``think_and_act`` on the agent with the current game state
-        and any pending diplomatic messages.
+        and any pending diplomatic messages.  Before acting, feeds the
+        engine-generated situation report into the agent's memory.
 
         Parameters
         ----------
@@ -324,6 +422,16 @@ class GameServer:
             for m in all_messages
         ]
 
+        # Feed situation report into agent memory before acting
+        sitrep = self.engine.get_situation_report(faction_id)
+        if sitrep:
+            agent.memory.update_current_turn(
+                turn=self.engine.state.turn,
+                situation_report=sitrep,
+                tool_results=[],
+                messages=pending_dicts,
+            )
+
         try:
             results = agent.think_and_act(
                 game_state=self.engine.state,
@@ -333,6 +441,20 @@ class GameServer:
                 "Agent %s: %d tool calls in phase",
                 faction_id, len(results),
             )
+
+            if results:
+                tool_names = [r["tool_name"] for r in results]
+                summary = f"Phase actions: {', '.join(tool_names)}"
+                important = [
+                    f"Used {r['tool_name']}"
+                    for r in results
+                    if r.get("result", {}).get("state_changes")
+                ]
+                agent.commit_turn_memory(
+                    turn=self.engine.state.turn,
+                    summary=summary,
+                    events=important,
+                )
         except Exception as exc:
             logger.error(
                 "Agent %s: error during think_and_act: %s",
@@ -490,11 +612,13 @@ def main() -> None:
         human_factions=args.factions,
         llm_provider=args.llm_provider,
         llm_model=args.llm_model,
+        llm_config_path=args.llm_config,
         max_turns=args.max_turns,
         output_format=args.output,
         speed=args.speed,
         save_path=args.save,
         load_path=args.load,
+        parallel=args.parallel,
     )
     server.initialize()
     result = server.run()

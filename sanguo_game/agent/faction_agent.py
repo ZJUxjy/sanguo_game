@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 import time
 from typing import Dict, List, Optional
 
@@ -35,6 +36,7 @@ class FactionAgent:
         self,
         faction_id: str,
         llm_client: Optional[LLMClient] = None,
+        state_lock: Optional[threading.Lock] = None,
     ):
         self.faction_id = faction_id
         self.llm = llm_client or LLMClient()
@@ -42,6 +44,7 @@ class FactionAgent:
         self.prompt_builder = PromptBuilder(faction_id)
         self.tools: Dict[str, ToolBase] = {}  # registered tools
         self.max_tool_calls_per_phase: int = 4  # limit actions per phase
+        self._state_lock = state_lock
 
     # ------------------------------------------------------------------
     # Tool registration
@@ -217,7 +220,11 @@ class FactionAgent:
                 arguments["faction_id"] = self.faction_id
 
         try:
-            result = tool(arguments, game_state)
+            if tool.is_read_only or self._state_lock is None:
+                result = tool(arguments, game_state)
+            else:
+                with self._state_lock:
+                    result = tool(arguments, game_state)
         except Exception as exc:
             logger.exception(
                 "Agent %s: tool %s raised an exception", self.faction_id, tool_name

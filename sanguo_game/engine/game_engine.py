@@ -89,6 +89,7 @@ class GameEngine:
         self.negotiation = Negotiation()
         self.turn_log: List[dict] = []
         self._events: Optional[List[dict]] = None  # cached events data
+        self._situation_reports: Dict[str, dict] = {}  # populated each turn in phase 0
 
     # ------------------------------------------------------------------
     # Initialisation
@@ -391,9 +392,11 @@ class GameEngine:
         expired = self.negotiation.expire_old(self.state.turn)
         result["negotiations_expired"] = len(expired)
 
-        # 9. Situation reports (generated but not stored in result to keep it lean)
+        # 9. Situation reports -- stored on self so agents can access them
+        self._situation_reports = {}
         for fid in self.state.factions:
-            self.generate_situation_report(fid)
+            self._situation_reports[fid] = self.generate_situation_report(fid)
+        result["situation_reports"] = self._situation_reports
 
         # 10. Random events
         result["random_events"] = self.check_random_events()
@@ -1140,6 +1143,10 @@ class GameEngine:
 
         alive.sort(key=sort_key)
         return [f.id for f in alive]
+
+    def get_situation_report(self, faction_id: str) -> Optional[dict]:
+        """Return the situation report generated in phase 0 for a faction."""
+        return self._situation_reports.get(faction_id)
 
     # ------------------------------------------------------------------
     # Internal helpers

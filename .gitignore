@@ -1,2 +1,3 @@
 __pycache__/
 *.pyc
+sanguo_game/data/llm_config.json
