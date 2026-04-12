@@ -51,10 +51,10 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--mode",
-        choices=["ai_sim", "pvp", "pve"],
+        choices=["ai_sim", "pvp", "pve", "web"],
         default="ai_sim",
         help='Game mode: "ai_sim" (all AI), "pvp" (player vs player), '
-             '"pve" (player vs AI). Default: ai_sim',
+             '"pve" (player vs AI), "web" (browser spectator UI). Default: ai_sim',
     )
     parser.add_argument(
         "--factions",
@@ -123,6 +123,17 @@ def parse_args() -> argparse.Namespace:
         "--log-file",
         default=None,
         help="Write turn summary, battles, and agent actions to this file.",
+    )
+    parser.add_argument(
+        "--host",
+        default="0.0.0.0",
+        help="Host for web mode (default: 0.0.0.0).",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=8000,
+        help="Port for web mode (default: 8000).",
     )
     return parser.parse_args()
 
@@ -726,6 +737,34 @@ class GameServer:
 # ---------------------------------------------------------------------------
 
 
+def _run_web_mode(server: GameServer, args: argparse.Namespace) -> None:
+    """Start the game in web spectator mode."""
+    import uvicorn
+
+    from sanguo_game.web.app import create_app
+    from sanguo_game.web.game_runner import GameRunner
+    from sanguo_game.web.ws_manager import ConnectionManager
+
+    # Auto-enable game log if not explicitly set
+    if not server.log_path:
+        server.log_path = "game_log.txt"
+
+    ws_manager = ConnectionManager()
+    game_runner = GameRunner(
+        game_server=server,
+        ws_manager=ws_manager,
+        max_turns=args.max_turns,
+        speed=args.speed,
+    )
+    app = create_app(game_runner)
+    logger.info(
+        "Starting web UI at http://%s:%d — open in browser to watch the game",
+        args.host,
+        args.port,
+    )
+    uvicorn.run(app, host=args.host, port=args.port)
+
+
 def main() -> None:
     """CLI entry point."""
     logging.basicConfig(
@@ -751,8 +790,12 @@ def main() -> None:
         log_path=args.log_file,
     )
     server.initialize()
-    result = server.run()
-    print(f"\nGame Over! Winner: {result.get('winner', 'None')}")
+
+    if args.mode == "web":
+        _run_web_mode(server, args)
+    else:
+        result = server.run()
+        print(f"\nGame Over! Winner: {result.get('winner', 'None')}")
 
 
 if __name__ == "__main__":

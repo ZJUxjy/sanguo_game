@@ -9,7 +9,17 @@ from __future__ import annotations
 
 from typing import Dict, List, Optional
 
+from sanguo_game.config import BUILDING_PROJECTS
 from sanguo_game.engine.game_engine import GameEngine
+
+GENERAL_TYPE_CN = {
+    "martial": "武将",
+    "strategist": "文将",
+    "lord": "主公",
+}
+
+# Derive building Chinese labels from config to avoid duplication
+BUILDING_CN = {bt: info["label"] for bt, info in BUILDING_PROJECTS.items()}
 
 
 class SpectatorAPI:
@@ -81,7 +91,7 @@ class SpectatorAPI:
         """Get status of all factions.
 
         Returns a list of faction summary dicts with name, resources,
-        cities, armies, and diplomacy.
+        cities, armies, generals, and diplomacy.
         """
         state = self.engine.state
         result: List[dict] = []
@@ -104,10 +114,25 @@ class SpectatorAPI:
             # Score from engine
             score = self.engine.get_faction_score(fid)
 
+            # Generals detail
+            generals_detail = []
+            for g in generals:
+                generals_detail.append({
+                    "id": g.id,
+                    "name": g.name,
+                    "type": GENERAL_TYPE_CN.get(g.type.value, g.type.value),
+                    "martial": g.martial,
+                    "intellect": g.intellect,
+                    "command": g.command,
+                    "location": g.location,
+                    "assigned_army": g.assigned_army,
+                })
+
             result.append({
                 "id": fid,
                 "name": faction.name,
                 "lord": faction.lord,
+                "capital": faction.capital,
                 "is_alive": faction.is_alive,
                 "gold": faction.gold,
                 "reputation": faction.reputation,
@@ -117,6 +142,7 @@ class SpectatorAPI:
                 "total_troops": total_troops,
                 "score": score,
                 "diplomacy": diplomacy,
+                "generals_detail": generals_detail,
             })
 
         return result
@@ -126,15 +152,20 @@ class SpectatorAPI:
     # ------------------------------------------------------------------
 
     def get_map_state(self) -> dict:
-        """Get full map state (city ownership, army positions).
+        """Get full map state (city ownership, army positions, buildings).
 
-        Returns a dict mapping city IDs to ownership and listing all
-        army positions.
+        Returns a dict mapping city IDs to ownership/details and listing
+        all army positions with troop breakdown and generals.
         """
         state = self.engine.state
 
         cities_info: Dict[str, dict] = {}
         for cid, city in state.cities.items():
+            # Buildings summary
+            buildings = {
+                BUILDING_CN.get(bt.value, bt.value): b.level
+                for bt, b in city.buildings.items()
+            }
             cities_info[cid] = {
                 "name": city.name,
                 "owner": city.owner,
@@ -142,10 +173,18 @@ class SpectatorAPI:
                 "defense": city.defense,
                 "prosperity": city.prosperity,
                 "grain_stock": city.grain_stock,
+                "buildings": buildings,
             }
 
         armies_info: List[dict] = []
         for army in state.armies.values():
+            # Resolve general names
+            general_names = []
+            for gid in army.generals:
+                g = state.get_general(gid)
+                if g:
+                    general_names.append(g.name)
+
             armies_info.append({
                 "id": army.id,
                 "faction": army.faction,
@@ -153,7 +192,15 @@ class SpectatorAPI:
                 "destination": army.destination,
                 "status": army.status.value,
                 "troops": army.troops.total,
+                "troop_detail": {
+                    "recruit": army.troops.recruit,
+                    "regular": army.troops.regular,
+                    "veteran": army.troops.veteran,
+                    "elite": army.troops.elite,
+                },
                 "morale": army.morale,
+                "grain": army.grain,
+                "generals": general_names,
                 "march_progress": army.march_progress,
             })
 
