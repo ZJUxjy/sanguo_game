@@ -97,17 +97,9 @@ export default function MapView({ mapState, layout, battles }: Props) {
         <defs>
           {/* 微妙网格纹理 */}
           <pattern id="gridPattern" width="30" height="30" patternUnits="userSpaceOnUse">
-            <rect width="30" height="30" fill="#12121e" />
-            <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#1a1a2c" strokeWidth="0.5" opacity="0.5" />
+            <rect width="30" height="30" fill={THEME.mapBg} />
+            <path d="M 30 0 L 0 0 0 30" fill="none" stroke={THEME.mapGrid} strokeWidth="0.5" opacity="0.5" />
           </pattern>
-          {/* 城市光晕滤镜 */}
-          <filter id="cityGlow" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="3" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
         </defs>
 
         {/* 纹理背景 */}
@@ -124,25 +116,24 @@ export default function MapView({ mapState, layout, battles }: Props) {
           if (!from || !to) return null;
           const lineStyle = getTerrainLineStyle(road.terrain);
           return (
-            <>
-              {/* Road with subtle glow */}
+            <g key={`road-${i}`}>
+              {/* Road glow layer */}
               <line
-                key={`road-glow-${i}`}
                 x1={from.x} y1={from.y} x2={to.x} y2={to.y}
                 stroke={lineStyle.stroke}
                 strokeWidth={lineStyle.strokeWidth + 3}
                 strokeDasharray={lineStyle.strokeDasharray}
                 opacity={0.12}
               />
+              {/* Road main line */}
               <line
-                key={`road-${i}`}
                 x1={from.x} y1={from.y} x2={to.x} y2={to.y}
                 stroke={lineStyle.stroke}
                 strokeWidth={lineStyle.strokeWidth}
                 strokeDasharray={lineStyle.strokeDasharray}
                 opacity={0.6}
               />
-            </>
+            </g>
           );
         })}
 
