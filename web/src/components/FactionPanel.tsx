@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import type { FactionInfo } from "../types";
-import { getFactionColor, getFactionName } from "../utils/colors";
+import { getFactionColor, getFactionName, THEME } from "../utils/colors";
 
 interface Props {
   factions: FactionInfo[];
@@ -137,14 +137,14 @@ function formatNumber(n: number): string {
 const styles: Record<string, React.CSSProperties> = {
   container: {
     padding: "12px",
-    backgroundColor: "#1a1a2e",
+    backgroundColor: THEME.bgSecondary,
     borderRadius: "8px",
-    border: "1px solid #2d2d44",
+    border: `1px solid ${THEME.border}`,
   },
   label: {
     fontSize: "13px",
     fontWeight: 600,
-    color: "#94A3B8",
+    color: THEME.textMuted,
     marginBottom: "10px",
     textTransform: "uppercase",
     letterSpacing: "1px",
@@ -157,19 +157,19 @@ const styles: Record<string, React.CSSProperties> = {
   th: {
     textAlign: "left",
     padding: "4px 6px",
-    color: "#64748B",
+    color: THEME.textMuted,
     fontSize: "10px",
     fontWeight: 600,
     textTransform: "uppercase",
     letterSpacing: "0.5px",
-    borderBottom: "1px solid #2d2d44",
+    borderBottom: `1px solid ${THEME.border}`,
   },
   row: {
-    borderBottom: "1px solid #1f1f36",
+    borderBottom: "1px solid #1a1a30",
   },
   td: {
     padding: "6px 6px",
-    color: "#CBD5E1",
+    color: THEME.textSecondary,
     whiteSpace: "nowrap",
   },
   swatch: {
@@ -182,18 +182,18 @@ const styles: Record<string, React.CSSProperties> = {
     fontWeight: 600,
   },
   alive: {
-    color: "#22C55E",
+    color: THEME.accentGreen,
     fontSize: "11px",
   },
   dead: {
-    color: "#EF4444",
+    color: THEME.accentRed,
     fontSize: "11px",
   },
   barContainer: {
     position: "relative",
     width: "50px",
     height: "12px",
-    backgroundColor: "#374151",
+    backgroundColor: "#252538",
     borderRadius: "2px",
     overflow: "hidden",
   },
@@ -209,14 +209,14 @@ const styles: Record<string, React.CSSProperties> = {
     position: "relative",
     zIndex: 1,
     fontSize: "9px",
-    color: "#E2E8F0",
+    color: THEME.textPrimary,
     lineHeight: "12px",
     paddingLeft: "4px",
   },
   detailCell: {
     padding: "6px 10px 8px",
-    backgroundColor: "#14142a",
-    borderBottom: "1px solid #2d2d44",
+    backgroundColor: "#10101c",
+    borderBottom: `1px solid ${THEME.border}`,
   },
   generalList: {
     display: "flex",
@@ -235,12 +235,12 @@ const styles: Record<string, React.CSSProperties> = {
     minWidth: "32px",
   },
   generalName: {
-    color: "#E2E8F0",
+    color: THEME.textPrimary,
     fontWeight: 500,
     minWidth: "40px",
   },
   generalStats: {
-    color: "#94A3B8",
+    color: THEME.textMuted,
     fontSize: "10px",
   },
 };

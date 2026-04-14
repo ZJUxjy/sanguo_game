@@ -1,5 +1,6 @@
 import { startGame, pauseGame, stepGame, setSpeed } from "../api/client";
 import type { GameStatus } from "../types";
+import { THEME } from "../utils/colors";
 
 interface Props {
   status: GameStatus | null;
@@ -53,7 +54,7 @@ export default function TurnControls({ status }: Props) {
       <div style={styles.buttonRow}>
         {!isRunning && !isGameOver && (
           <button
-            style={{ ...styles.button, ...styles.startBtn }}
+            style={{ ...styles.button, ...styles.startButton }}
             onClick={handleStart}
           >
             开始
@@ -62,7 +63,7 @@ export default function TurnControls({ status }: Props) {
 
         {isRunning && (
           <button
-            style={{ ...styles.button, ...styles.pauseBtn }}
+            style={{ ...styles.button, ...styles.pauseButton }}
             onClick={handlePause}
           >
             暂停
@@ -71,7 +72,7 @@ export default function TurnControls({ status }: Props) {
 
         {!isRunning && !isGameOver && (
           <button
-            style={{ ...styles.button, ...styles.stepBtn }}
+            style={{ ...styles.button, ...styles.stepButton }}
             onClick={handleStep}
           >
             单步
@@ -79,8 +80,11 @@ export default function TurnControls({ status }: Props) {
         )}
       </div>
 
-      <div style={styles.speedRow}>
-        <span style={styles.speedLabel}>速度</span>
+      <div style={styles.sliderContainer}>
+        <div style={styles.sliderLabel}>
+          <span>速度</span>
+          <span>{speedSlider}x</span>
+        </div>
         <input
           type="range"
           min={1}
@@ -90,7 +94,6 @@ export default function TurnControls({ status }: Props) {
           style={styles.slider}
           disabled={isGameOver}
         />
-        <span style={styles.speedValue}>{speedSlider}x</span>
       </div>
     </div>
   );
@@ -98,16 +101,16 @@ export default function TurnControls({ status }: Props) {
 
 const styles: Record<string, React.CSSProperties> = {
   container: {
-    padding: "16px",
-    backgroundColor: "#1a1a2e",
+    padding: "12px",
+    backgroundColor: THEME.bgSecondary,
     borderRadius: "8px",
-    border: "1px solid #2d2d44",
+    border: `1px solid ${THEME.border}`,
   },
   label: {
     fontSize: "13px",
     fontWeight: 600,
-    color: "#94A3B8",
-    marginBottom: "12px",
+    color: THEME.textMuted,
+    marginBottom: "10px",
     textTransform: "uppercase",
     letterSpacing: "1px",
   },
@@ -118,43 +121,50 @@ const styles: Record<string, React.CSSProperties> = {
   },
   button: {
     flex: 1,
-    padding: "8px 12px",
-    border: "none",
-    borderRadius: "6px",
+    padding: "6px 18px",
     fontSize: "13px",
     fontWeight: 600,
+    border: "none",
+    borderRadius: "6px",
     cursor: "pointer",
-    color: "#fff",
+    transition: "all 0.2s ease",
   },
-  startBtn: {
-    backgroundColor: "#22C55E",
+  startButton: {
+    backgroundColor: "rgba(74, 155, 92, 0.15)",
+    color: THEME.accentGreen,
+    border: `1px solid ${THEME.accentGreen}`,
   },
-  pauseBtn: {
-    backgroundColor: "#F59E0B",
+  pauseButton: {
+    backgroundColor: "rgba(201, 168, 78, 0.15)",
+    color: THEME.accentGold,
+    border: `1px solid ${THEME.accentGold}`,
   },
-  stepBtn: {
-    backgroundColor: "#3B82F6",
+  stepButton: {
+    backgroundColor: "rgba(74, 125, 184, 0.15)",
+    color: THEME.accentBlue,
+    border: `1px solid ${THEME.accentBlue}`,
   },
-  speedRow: {
+  buttonDisabled: {
+    opacity: 0.4,
+    cursor: "not-allowed",
+  },
+  sliderContainer: {
     display: "flex",
-    alignItems: "center",
-    gap: "8px",
+    flexDirection: "column",
+    gap: "4px",
   },
-  speedLabel: {
-    fontSize: "12px",
-    color: "#94A3B8",
-    minWidth: "24px",
+  sliderLabel: {
+    display: "flex",
+    justifyContent: "space-between",
+    fontSize: "11px",
+    color: THEME.textMuted,
   },
   slider: {
-    flex: 1,
-    accentColor: "#3B82F6",
+    width: "100%",
     height: "4px",
-  },
-  speedValue: {
-    fontSize: "12px",
-    color: "#E2E8F0",
-    fontWeight: 600,
-    minWidth: "24px",
-    textAlign: "right",
+    borderRadius: "2px",
+    appearance: "none",
+    background: "#252538",
+    outline: "none",
   },
 };
