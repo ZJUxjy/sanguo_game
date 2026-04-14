@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { THEME } from "./utils/colors";
 import { useGameState } from "./hooks/useGameState";
 import { getMapLayout } from "./api/client";
 import type { MapLayout } from "./types";
@@ -57,10 +58,10 @@ const styles: Record<string, React.CSSProperties> = {
     display: "flex",
     flexDirection: "column",
     height: "100vh",
-    backgroundColor: "#0f0f1a",
-    color: "#E2E8F0",
+    backgroundColor: THEME.bgPrimary,
+    color: THEME.textPrimary,
     fontFamily:
-      '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif',
+      '"PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif',
     overflow: "hidden",
   },
   body: {
@@ -82,36 +83,37 @@ const styles: Record<string, React.CSSProperties> = {
     gap: "12px",
     padding: "12px",
     overflowY: "auto",
-    borderLeft: "1px solid #2d2d44",
-    backgroundColor: "#0f0f1a",
+    borderLeft: `1px solid ${THEME.border}`,
+    backgroundColor: THEME.bgPrimary,
   },
   overlay: {
     position: "fixed",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: "rgba(0,0,0,0.7)",
+    top: 0, left: 0, right: 0, bottom: 0,
+    backgroundColor: "rgba(10, 10, 18, 0.85)",
+    backdropFilter: "blur(8px)",
+    WebkitBackdropFilter: "blur(8px)",
     display: "flex",
     justifyContent: "center",
     alignItems: "center",
     zIndex: 1000,
   },
   overlayBox: {
-    backgroundColor: "#1a1a2e",
-    border: "2px solid #F59E0B",
+    backgroundColor: THEME.bgSecondary,
+    border: `2px solid ${THEME.accentGold}`,
     borderRadius: "12px",
-    padding: "32px 48px",
+    padding: "40px 56px",
     textAlign: "center",
+    boxShadow: `0 0 40px rgba(201, 168, 78, 0.15), 0 8px 32px rgba(0,0,0,0.5)`,
   },
   overlayTitle: {
     fontSize: "28px",
     fontWeight: 700,
-    color: "#F59E0B",
+    color: THEME.accentGold,
     marginBottom: "12px",
+    letterSpacing: "6px",
   },
   overlayText: {
     fontSize: "18px",
-    color: "#E2E8F0",
+    color: THEME.textSecondary,
   },
 };

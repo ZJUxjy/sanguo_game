@@ -1,10 +1,18 @@
 import type { GameStatus } from "../types";
+import { THEME } from "../utils/colors";
 
 const SEASON_MAP: Record<string, string> = {
   spring: "春",
   summer: "夏",
   autumn: "秋",
   winter: "冬",
+};
+
+const SEASON_ICONS: Record<string, string> = {
+  spring: "\u{1F33D}",       // 🌾
+  summer: "\u{2600}\ufe0f",  // ☀️
+  autumn: "\u{1F342}",       // 🍂
+  winter: "\u{2744}\ufe0f",   // ❄️
 };
 
 interface Props {
@@ -15,6 +23,7 @@ interface Props {
 
 export default function GameHeader({ status, season: seasonStr, connected }: Props) {
   const season = seasonStr ? SEASON_MAP[seasonStr] ?? seasonStr : "";
+  const seasonIcon = seasonStr ? SEASON_ICONS[seasonStr] ?? "" : "";
 
   function getStatusText(): string {
     if (!status) return "等待连接...";
@@ -46,7 +55,7 @@ export default function GameHeader({ status, season: seasonStr, connected }: Pro
 
         <div style={styles.infoItem}>
           <span style={styles.label}>季节</span>
-          <span style={styles.value}>{season || "--"}</span>
+          <span style={styles.value}>{seasonIcon} {season || "--"}</span>
         </div>
 
         <div style={styles.infoItem}>
@@ -66,7 +75,7 @@ export default function GameHeader({ status, season: seasonStr, connected }: Pro
         <span
           style={{
             ...styles.dot,
-            backgroundColor: connected ? "#22C55E" : "#EF4444",
+            backgroundColor: connected ? THEME.accentGreen : THEME.accentRed,
           }}
         />
         <span style={styles.connText}>
@@ -83,14 +92,15 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: "center",
     justifyContent: "space-between",
     padding: "12px 24px",
-    backgroundColor: "#1a1a2e",
-    borderBottom: "1px solid #2d2d44",
+    backgroundColor: THEME.bgTertiary,
+    borderBottom: `1px solid ${THEME.border}`,
+    boxShadow: `0 1px 0 ${THEME.accentGold}`,
   },
   title: {
-    fontSize: "22px",
+    fontSize: "24px",
     fontWeight: 700,
-    color: "#E2E8F0",
-    letterSpacing: "4px",
+    color: THEME.accentGold,
+    letterSpacing: "6px",
   },
   infoGroup: {
     display: "flex",
@@ -102,15 +112,15 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: "center",
   },
   label: {
-    fontSize: "11px",
-    color: "#94A3B8",
+    fontSize: "10px",
+    color: THEME.textMuted,
     textTransform: "uppercase",
     letterSpacing: "1px",
   },
   value: {
-    fontSize: "16px",
+    fontSize: "15px",
     fontWeight: 600,
-    color: "#E2E8F0",
+    color: THEME.textPrimary,
     marginTop: "2px",
   },
   connection: {
@@ -125,6 +135,6 @@ const styles: Record<string, React.CSSProperties> = {
   },
   connText: {
     fontSize: "12px",
-    color: "#94A3B8",
+    color: THEME.textMuted,
   },
 };
