@@ -11,12 +11,12 @@ const BATTLE_TYPE_CN: Record<string, string> = {
 };
 
 const BATTLE_ICONS: Record<string, string> = {
-  encounter: "\u2694\ufe0f",   // ⚔️ 遭遇战
-  siege: "\u{1F3EF}",         // 🏯 攻城战
-  mass_battle: "\u{1F534}",   // 🔴 大会战
-  surround: "\u{1F7E2}",      // 🟢 包围战
-  breakout: "\u{1F6A1}",      // 🚡 突围战
-  ambush: "\u{1F41B}",        // 🐛 伏击战
+  encounter: "\u2694\ufe0f",
+  siege: "\u{1F3EF}",
+  mass_battle: "\u{1F534}",
+  surround: "\u{1F7E2}",
+  breakout: "\u{1F6A1}",
+  ambush: "\u{1F41B}",
 };
 
 interface Props {

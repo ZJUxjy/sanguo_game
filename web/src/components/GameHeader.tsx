@@ -9,10 +9,10 @@ const SEASON_MAP: Record<string, string> = {
 };
 
 const SEASON_ICONS: Record<string, string> = {
-  spring: "\u{1F33D}",       // 🌾
-  summer: "\u{2600}\ufe0f",  // ☀️
-  autumn: "\u{1F342}",       // 🍂
-  winter: "\u{2744}\ufe0f",   // ❄️
+  spring: "\u{1F33D}",
+  summer: "\u{2600}\ufe0f",
+  autumn: "\u{1F342}",
+  winter: "\u{2744}\ufe0f",
 };
 
 interface Props {
@@ -34,11 +34,11 @@ export default function GameHeader({ status, season: seasonStr, connected }: Pro
   }
 
   function getStatusColor(): string {
-    if (!status) return "#9CA3AF";
-    if (status.game_over) return "#EF4444";
-    if (status.paused) return "#F59E0B";
-    if (status.running) return "#22C55E";
-    return "#9CA3AF";
+    if (!status) return THEME.textMuted;
+    if (status.game_over) return THEME.accentRed;
+    if (status.paused) return THEME.accentGold;
+    if (status.running) return THEME.accentGreen;
+    return THEME.textMuted;
   }
 
   return (

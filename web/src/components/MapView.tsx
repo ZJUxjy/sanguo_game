@@ -95,14 +95,12 @@ export default function MapView({ mapState, layout, battles }: Props) {
         style={styles.svg}
       >
         <defs>
-          {/* 微妙网格纹理 */}
           <pattern id="gridPattern" width="30" height="30" patternUnits="userSpaceOnUse">
             <rect width="30" height="30" fill={THEME.mapBg} />
             <path d="M 30 0 L 0 0 0 30" fill="none" stroke={THEME.mapGrid} strokeWidth="0.5" opacity="0.5" />
           </pattern>
         </defs>
 
-        {/* 纹理背景 */}
         <rect
           width={layout.viewport.width}
           height={layout.viewport.height}
@@ -117,7 +115,6 @@ export default function MapView({ mapState, layout, battles }: Props) {
           const lineStyle = getTerrainLineStyle(road.terrain);
           return (
             <g key={`road-${i}`}>
-              {/* Road glow layer */}
               <line
                 x1={from.x} y1={from.y} x2={to.x} y2={to.y}
                 stroke={lineStyle.stroke}
@@ -125,7 +122,6 @@ export default function MapView({ mapState, layout, battles }: Props) {
                 strokeDasharray={lineStyle.strokeDasharray}
                 opacity={0.12}
               />
-              {/* Road main line */}
               <line
                 x1={from.x} y1={from.y} x2={to.x} y2={to.y}
                 stroke={lineStyle.stroke}
@@ -220,14 +216,11 @@ export default function MapView({ mapState, layout, battles }: Props) {
                 </circle>
               )}
 
-              {/* City circles - double ring design */}
-              {/* Outer glow ring (territory influence) */}
               <circle
                 cx={pos.x} cy={pos.y} r={radius + 4}
                 fill={color} opacity={0.12}
               />
 
-              {/* Main city circle */}
               <circle
                 cx={pos.x} cy={pos.y} r={radius}
                 fill={color}
@@ -236,7 +229,7 @@ export default function MapView({ mapState, layout, battles }: Props) {
                 opacity={0.88}
               />
 
-              {/* Inner core for high prosperity cities */}
+              {/* 高繁荣度城市内芯 */}
               {info && info.prosperity >= 7 && (
                 <circle
                   cx={pos.x} cy={pos.y} r={radius * 0.45}
@@ -245,7 +238,7 @@ export default function MapView({ mapState, layout, battles }: Props) {
                 />
               )}
 
-              {/* Capital star marker for highest prosperity */}
+              {/* 最高繁荣度城市星标 */}
               {info && info.prosperity >= 9 && (
                 <text
                   x={pos.x} y={pos.y + 1}

@@ -1,13 +1,12 @@
-/** Faction color mapping - ancient Chinese style palette */
 export const FACTION_COLORS: Record<string, string> = {
-  cao_cao: "#4A7DC2",   // 魏蓝 - 从 #3B82F6 降低饱和度
-  yuan_shao: "#3D9B5C",  // 绍绿 - 从 #22C55E 降低饱和度
-  lv_bu: "#D44A3A",      // 布红 - 从 #EF4444 降低饱和度
-  yuan_shu: "#9B6BC4",   // 术紫 - 从 #A855F7 降低饱和度
-  sun_ce: "#E07830",     // 策橙 - 从 #F97316 降低饱和度
-  liu_bei: "#C9A832",    // 备黄 - 从 #EAB308 降低饱和度
-  liu_biao: "#2BA0B5",   // 表青 - 从 #06B6D4 降低饱和度
-  ma_teng: "#B8864A",    // 腾褐 - 从 #A16207 提亮暖化
+  cao_cao: "#4A7DC2",
+  yuan_shao: "#3D9B5C",
+  lv_bu: "#D44A3A",
+  yuan_shu: "#9B6BC4",
+  sun_ce: "#E07830",
+  liu_bei: "#C9A832",
+  liu_biao: "#2BA0B5",
+  ma_teng: "#B8864A",
 };
 
 export const FACTION_BG: Record<string, string> = {
@@ -39,6 +38,7 @@ export const THEME = {
   bgSecondary: "#141420",     // 次级背景（面板）
   bgTertiary: "#1a1a2e",     // 三级背景（header等）
   bgHover: "#22223a",        // 悬浮态
+  bgDark: "#252538",          // 深色表面（进度条/滑块等）
 
   // 边框
   border: "#2a2a40",         // 默认边框
@@ -70,8 +70,8 @@ export function getFactionColor(factionId: string | null | undefined): string {
 }
 
 export function getFactionBg(factionId: string | null | undefined): string {
-  if (!factionId) return "#374151";
-  return FACTION_BG[factionId] ?? "#374151";
+  if (!factionId) return THEME.bgHover;
+  return FACTION_BG[factionId] ?? THEME.bgHover;
 }
 
 export function getFactionName(factionId: string | null | undefined): string {

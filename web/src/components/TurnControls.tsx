@@ -144,10 +144,6 @@ const styles: Record<string, React.CSSProperties> = {
     color: THEME.accentBlue,
     border: `1px solid ${THEME.accentBlue}`,
   },
-  buttonDisabled: {
-    opacity: 0.4,
-    cursor: "not-allowed",
-  },
   sliderContainer: {
     display: "flex",
     flexDirection: "column",
@@ -164,7 +160,7 @@ const styles: Record<string, React.CSSProperties> = {
     height: "4px",
     borderRadius: "2px",
     appearance: "none",
-    background: "#252538",
+    background: THEME.bgDark,
     outline: "none",
   },
 };

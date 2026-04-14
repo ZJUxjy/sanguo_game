@@ -57,7 +57,7 @@ export default function FactionPanel({ factions }: Props) {
                     style={{
                       ...styles.td,
                       ...styles.nameCell,
-                      color: eliminated ? "#6B7280" : color,
+                      color: eliminated ? THEME.textMuted : color,
                     }}
                   >
                     {name}
@@ -101,10 +101,10 @@ export default function FactionPanel({ factions }: Props) {
                                 ...styles.generalType,
                                 color:
                                   g.type === "主公"
-                                    ? "#F59E0B"
+                                    ? THEME.accentGold
                                     : g.type === "武将"
-                                      ? "#EF4444"
-                                      : "#3B82F6",
+                                      ? THEME.accentRed
+                                      : THEME.accentBlue,
                               }}
                             >
                               [{g.type}]
@@ -193,7 +193,7 @@ const styles: Record<string, React.CSSProperties> = {
     position: "relative",
     width: "50px",
     height: "12px",
-    backgroundColor: "#252538",
+    backgroundColor: THEME.bgDark,
     borderRadius: "2px",
     overflow: "hidden",
   },
@@ -215,7 +215,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   detailCell: {
     padding: "6px 10px 8px",
-    backgroundColor: "#10101c",
+    backgroundColor: THEME.bgDark,
     borderBottom: `1px solid ${THEME.border}`,
   },
   generalList: {
