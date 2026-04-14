@@ -1,5 +1,5 @@
 import type { BattleRecord } from "../types";
-import { getFactionColor, getFactionName } from "../utils/colors";
+import { getFactionColor, getFactionName, THEME } from "../utils/colors";
 
 const BATTLE_TYPE_CN: Record<string, string> = {
   encounter: "遭遇战",
@@ -8,6 +8,15 @@ const BATTLE_TYPE_CN: Record<string, string> = {
   surround: "包围战",
   breakout: "突围战",
   ambush: "伏击战",
+};
+
+const BATTLE_ICONS: Record<string, string> = {
+  encounter: "\u2694\ufe0f",   // ⚔️ 遭遇战
+  siege: "\u{1F3EF}",         // 🏯 攻城战
+  mass_battle: "\u{1F534}",   // 🔴 大会战
+  surround: "\u{1F7E2}",      // 🟢 包围战
+  breakout: "\u{1F6A1}",      // 🚡 突围战
+  ambush: "\u{1F41B}",        // 🐛 伏击战
 };
 
 interface Props {
@@ -41,7 +50,7 @@ export default function BattleFeed({ battles }: Props) {
               key={`battle-${battles.length - i}`}
               style={{
                 ...styles.item,
-                borderLeftColor: isCapture ? "#EF4444" : "#3d3d5c",
+                borderLeftColor: isCapture ? THEME.accentRed : THEME.border,
                 borderLeftWidth: isCapture ? "3px" : "1px",
               }}
             >
@@ -57,7 +66,7 @@ export default function BattleFeed({ battles }: Props) {
 
               <div style={styles.itemDetail}>
                 <span style={styles.location}>
-                  {BATTLE_TYPE_CN[b.battle_type] ?? b.battle_type} · {b.location}
+                  {BATTLE_ICONS[b.battle_type] || ""} {BATTLE_TYPE_CN[b.battle_type] ?? b.battle_type} · {b.location}
                 </span>
                 <span style={styles.turn}>第{b.turn}回合</span>
               </div>
@@ -65,7 +74,7 @@ export default function BattleFeed({ battles }: Props) {
               <div style={styles.itemResult}>
                 <span
                   style={{
-                    color: isAttackerWin(b.result) ? "#22C55E" : "#F59E0B",
+                    color: isAttackerWin(b.result) ? THEME.accentGreen : THEME.accentGold,
                   }}
                 >
                   {resultText(b)}
@@ -102,9 +111,9 @@ function resultText(b: BattleRecord): string {
 const styles: Record<string, React.CSSProperties> = {
   container: {
     padding: "12px",
-    backgroundColor: "#1a1a2e",
+    backgroundColor: THEME.bgSecondary,
     borderRadius: "8px",
-    border: "1px solid #2d2d44",
+    border: `1px solid ${THEME.border}`,
     display: "flex",
     flexDirection: "column",
     maxHeight: "300px",
@@ -112,7 +121,7 @@ const styles: Record<string, React.CSSProperties> = {
   label: {
     fontSize: "13px",
     fontWeight: 600,
-    color: "#94A3B8",
+    color: THEME.textMuted,
     marginBottom: "8px",
     textTransform: "uppercase",
     letterSpacing: "1px",
@@ -124,31 +133,32 @@ const styles: Record<string, React.CSSProperties> = {
     paddingRight: "4px",
   },
   empty: {
-    color: "#64748B",
+    color: THEME.textMuted,
     fontSize: "12px",
     textAlign: "center",
     padding: "16px 0",
   },
   item: {
     padding: "8px 10px",
-    marginBottom: "6px",
-    backgroundColor: "#14142a",
+    marginBottom: "4px",
+    backgroundColor: THEME.bgTertiary,
     borderRadius: "4px",
-    borderLeft: "1px solid #3d3d5c",
+    borderLeft: `1px solid ${THEME.border}`,
+    boxShadow: "0 1px 3px rgba(0,0,0,0.3)",
   },
   itemHeader: {
     fontSize: "12px",
     marginBottom: "3px",
   },
   vs: {
-    color: "#64748B",
+    color: THEME.textMuted,
     fontSize: "10px",
   },
   itemDetail: {
     display: "flex",
     justifyContent: "space-between",
     fontSize: "10px",
-    color: "#94A3B8",
+    color: THEME.textMuted,
     marginBottom: "2px",
   },
   location: {},
@@ -159,15 +169,15 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: "11px",
   },
   casualties: {
-    color: "#94A3B8",
+    color: THEME.textMuted,
   },
   captureBanner: {
     marginTop: "4px",
     fontSize: "10px",
     fontWeight: 700,
-    color: "#EF4444",
+    color: THEME.accentRed,
     textAlign: "center",
-    backgroundColor: "rgba(239,68,68,0.1)",
+    backgroundColor: "rgba(201, 74, 58, 0.12)",
     padding: "2px 4px",
     borderRadius: "2px",
   },

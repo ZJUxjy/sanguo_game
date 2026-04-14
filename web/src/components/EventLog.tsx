@@ -1,5 +1,5 @@
 import type { BattleRecord } from "../types";
-import { getFactionName } from "../utils/colors";
+import { getFactionName, THEME } from "../utils/colors";
 
 interface Props {
   battles: BattleRecord[];
@@ -60,14 +60,14 @@ export default function EventLog({ battles, factions }: Props) {
               ...styles.item,
               borderLeftColor:
                 ev.type === "elimination"
-                  ? "#EF4444"
+                  ? THEME.accentRed
                   : ev.type === "capture"
-                  ? "#F59E0B"
-                  : "#3d3d5c",
+                  ? THEME.accentGold
+                  : THEME.border,
             }}
           >
             <span style={styles.turnBadge}>第{ev.turn}回合</span>
-            <span style={styles.text}>{ev.text}</span>
+            <span style={styles.eventText}>{ev.text}</span>
           </div>
         ))}
       </div>
@@ -78,17 +78,17 @@ export default function EventLog({ battles, factions }: Props) {
 const styles: Record<string, React.CSSProperties> = {
   container: {
     padding: "12px",
-    backgroundColor: "#1a1a2e",
+    backgroundColor: THEME.bgSecondary,
     borderRadius: "8px",
-    border: "1px solid #2d2d44",
+    border: `1px solid ${THEME.border}`,
     display: "flex",
     flexDirection: "column",
-    maxHeight: "200px",
+    maxHeight: "220px",
   },
   label: {
     fontSize: "13px",
     fontWeight: 600,
-    color: "#94A3B8",
+    color: THEME.textMuted,
     marginBottom: "8px",
     textTransform: "uppercase",
     letterSpacing: "1px",
@@ -97,34 +97,37 @@ const styles: Record<string, React.CSSProperties> = {
   list: {
     overflowY: "auto",
     flex: 1,
+    paddingRight: "4px",
   },
   empty: {
-    color: "#64748B",
+    color: THEME.textMuted,
     fontSize: "12px",
     textAlign: "center",
-    padding: "12px 0",
+    padding: "16px 0",
   },
   item: {
-    display: "flex",
-    alignItems: "baseline",
-    gap: "8px",
-    padding: "5px 8px",
+    padding: "8px 10px",
     marginBottom: "4px",
-    fontSize: "11px",
-    color: "#CBD5E1",
-    borderLeft: "2px solid #3d3d5c",
-    backgroundColor: "#14142a",
-    borderRadius: "2px",
+    backgroundColor: THEME.bgTertiary,
+    borderRadius: "4px",
+    fontSize: "12px",
+    color: THEME.textSecondary,
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+    borderLeft: `3px solid ${THEME.border}`,
   },
   turnBadge: {
     fontSize: "9px",
-    color: "#94A3B8",
-    backgroundColor: "#2d2d44",
-    padding: "1px 5px",
-    borderRadius: "3px",
+    color: THEME.textMuted,
+    backgroundColor: THEME.bgHover,
+    padding: "1px 6px",
+    borderRadius: "8px",
+    whiteSpace: "nowrap",
     flexShrink: 0,
   },
-  text: {
-    lineHeight: "1.4",
+  eventText: {
+    flex: 1,
+    color: THEME.textSecondary,
   },
 };
