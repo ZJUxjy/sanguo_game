@@ -1,35 +1,43 @@
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+/* web/src/index.css */
+:root {
+  /* 主题变量（与 utils/colors.ts 的 THEME 同步） */
+  --bg-primary: #0d0d15;
+  --bg-secondary: #141420;
+  --bg-tertiary: #1a1a2e;
+  --border-color: #2a2a40;
+  --text-primary: #E8E4DC;
+  --text-secondary: #A09A8C;
+  --accent-gold: #C9A84E;
+  --accent-red: #C94A3A;
+  --accent-green: #4A9B5C;
 }
 
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
 html, body, #root {
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
+  width: 100%; height: 100%; overflow: hidden;
 }
 
 body {
-  background-color: #0f0f1a;
-  color: #E2E8F0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
-    "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB",
+               "Noto Sans SC", -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Scrollbar styling for dark theme */
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #1a1a2e;
-}
+/* 自定义滚动条 — 古风暗色 */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-secondary); }
 ::-webkit-scrollbar-thumb {
-  background: #3d3d5c;
+  background: #3a3a50;
   border-radius: 3px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: #4d4d6c;
+::-webkit-scrollbar-thumb:hover { background: #4a4a65; }
+
+/* 选中文字颜色 */
+::selection {
+  background: rgba(201, 168, 78, 0.25);
+  color: var(--text-primary);
 }
