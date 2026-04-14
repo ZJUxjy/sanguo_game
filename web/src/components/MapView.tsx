@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import type { MapState, MapLayout, BattleRecord, CityInfo, ArmyInfo } from "../types";
-import { getFactionColor, getFactionName } from "../utils/colors";
+import { getFactionColor, getFactionName, THEME } from "../utils/colors";
 
 interface Props {
   mapState: MapState | null;
@@ -94,11 +94,27 @@ export default function MapView({ mapState, layout, battles }: Props) {
         viewBox={`0 0 ${layout.viewport.width} ${layout.viewport.height}`}
         style={styles.svg}
       >
-        {/* Background */}
+        <defs>
+          {/* 微妙网格纹理 */}
+          <pattern id="gridPattern" width="30" height="30" patternUnits="userSpaceOnUse">
+            <rect width="30" height="30" fill="#12121e" />
+            <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#1a1a2c" strokeWidth="0.5" opacity="0.5" />
+          </pattern>
+          {/* 城市光晕滤镜 */}
+          <filter id="cityGlow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        {/* 纹理背景 */}
         <rect
           width={layout.viewport.width}
           height={layout.viewport.height}
-          fill="#1a1a2e"
+          fill="url(#gridPattern)"
         />
 
         {/* Roads */}
@@ -108,17 +124,25 @@ export default function MapView({ mapState, layout, battles }: Props) {
           if (!from || !to) return null;
           const lineStyle = getTerrainLineStyle(road.terrain);
           return (
-            <line
-              key={`road-${i}`}
-              x1={from.x}
-              y1={from.y}
-              x2={to.x}
-              y2={to.y}
-              stroke={lineStyle.stroke}
-              strokeWidth={lineStyle.strokeWidth}
-              strokeDasharray={lineStyle.strokeDasharray}
-              opacity={0.5}
-            />
+            <>
+              {/* Road with subtle glow */}
+              <line
+                key={`road-glow-${i}`}
+                x1={from.x} y1={from.y} x2={to.x} y2={to.y}
+                stroke={lineStyle.stroke}
+                strokeWidth={lineStyle.strokeWidth + 3}
+                strokeDasharray={lineStyle.strokeDasharray}
+                opacity={0.12}
+              />
+              <line
+                key={`road-${i}`}
+                x1={from.x} y1={from.y} x2={to.x} y2={to.y}
+                stroke={lineStyle.stroke}
+                strokeWidth={lineStyle.strokeWidth}
+                strokeDasharray={lineStyle.strokeDasharray}
+                opacity={0.6}
+              />
+            </>
           );
         })}
 
@@ -184,7 +208,7 @@ export default function MapView({ mapState, layout, battles }: Props) {
                   cy={pos.y}
                   r={radius + 8}
                   fill="none"
-                  stroke="#EF4444"
+                  stroke={THEME.accentRed}
                   strokeWidth={3}
                   opacity={0.8}
                 >
@@ -205,26 +229,42 @@ export default function MapView({ mapState, layout, battles }: Props) {
                 </circle>
               )}
 
-              {/* City circle */}
+              {/* City circles - double ring design */}
+              {/* Outer glow ring (territory influence) */}
               <circle
-                cx={pos.x}
-                cy={pos.y}
-                r={radius}
-                fill={color}
-                stroke="#E2E8F0"
-                strokeWidth={1.5}
-                opacity={0.85}
+                cx={pos.x} cy={pos.y} r={radius + 4}
+                fill={color} opacity={0.12}
               />
 
-              {/* Inner glow for capital (high prosperity) */}
+              {/* Main city circle */}
+              <circle
+                cx={pos.x} cy={pos.y} r={radius}
+                fill={color}
+                stroke={THEME.textPrimary}
+                strokeWidth={1}
+                opacity={0.88}
+              />
+
+              {/* Inner core for high prosperity cities */}
               {info && info.prosperity >= 7 && (
                 <circle
-                  cx={pos.x}
-                  cy={pos.y}
-                  r={radius * 0.5}
+                  cx={pos.x} cy={pos.y} r={radius * 0.45}
                   fill="#fff"
-                  opacity={0.15}
+                  opacity={0.18}
                 />
+              )}
+
+              {/* Capital star marker for highest prosperity */}
+              {info && info.prosperity >= 9 && (
+                <text
+                  x={pos.x} y={pos.y + 1}
+                  textAnchor="middle"
+                  fontSize="8"
+                  fill="#fff"
+                  opacity={0.6}
+                >
+                  ★
+                </text>
               )}
 
               {/* City name */}
@@ -232,9 +272,10 @@ export default function MapView({ mapState, layout, battles }: Props) {
                 x={pos.x}
                 y={pos.y + radius + 14}
                 textAnchor="middle"
-                fill="#CBD5E1"
+                fill={THEME.textSecondary}
                 fontSize="11"
                 fontWeight={500}
+                opacity={0.85}
               >
                 {pos.label}
               </text>
@@ -251,7 +292,7 @@ export default function MapView({ mapState, layout, battles }: Props) {
                     <path
                       d="M-5,-7 L5,-7 L5,2 L0,7 L-5,2 Z"
                       fill={getFactionColor(army.faction)}
-                      stroke="#E2E8F0"
+                      stroke={THEME.textPrimary}
                       strokeWidth={0.8}
                       opacity={0.9}
                     />
@@ -308,8 +349,11 @@ export default function MapView({ mapState, layout, battles }: Props) {
               </div>
               {tooltip.armies.map((army) => (
                 <div key={army.id} style={styles.tooltipArmy}>
-                  <span style={{ color: getFactionColor(army.faction) }}>
-                    {getFactionName(army.faction)}
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "2px" }}>
+                    <span style={{ display: "inline-block", width: "6px", height: "6px", borderRadius: "50%", backgroundColor: getFactionColor(army.faction) }} />
+                    <span style={{ color: getFactionColor(army.faction) }}>
+                      {getFactionName(army.faction)}
+                    </span>
                   </span>
                   <span style={styles.tooltipArmyDetail}>
                     {army.troops.toLocaleString()}人
@@ -443,7 +487,7 @@ const styles: Record<string, React.CSSProperties> = {
     display: "flex",
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#0f0f1a",
+    backgroundColor: THEME.mapBg,
     overflow: "hidden",
   },
   svg: {
@@ -454,43 +498,45 @@ const styles: Record<string, React.CSSProperties> = {
     display: "flex",
     justifyContent: "center",
     alignItems: "center",
-    color: "#94A3B8",
+    color: THEME.textSecondary,
     fontSize: "16px",
   },
   tooltip: {
     position: "absolute",
-    backgroundColor: "#1e1e36",
-    border: "1px solid #3d3d5c",
+    backgroundColor: THEME.bgSecondary,
+    border: `1px solid ${THEME.borderLight}`,
     borderRadius: "6px",
     padding: "10px 14px",
     fontSize: "12px",
-    color: "#E2E8F0",
+    color: THEME.textPrimary,
     pointerEvents: "none",
     zIndex: 100,
     minWidth: "120px",
-    boxShadow: "0 4px 12px rgba(0,0,0,0.4)",
+    boxShadow: `0 8px 24px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.03) inset`,
   },
   tooltipTitle: {
     fontSize: "14px",
     fontWeight: 700,
     marginBottom: "6px",
     paddingBottom: "4px",
-    borderBottom: "1px solid #3d3d5c",
+    color: THEME.textPrimary,
+    borderBottom: `1px solid ${THEME.border}`,
   },
   tooltipRow: {
     display: "flex",
     justifyContent: "space-between",
     gap: "12px",
     padding: "2px 0",
+    color: THEME.textSecondary,
   },
   tooltipSection: {
-    borderTop: "1px solid #3d3d5c",
+    borderTop: `1px solid ${THEME.border}`,
     marginTop: "4px",
     paddingTop: "4px",
   },
   tooltipSectionTitle: {
     fontSize: "10px",
-    color: "#94A3B8",
+    color: THEME.textMuted,
     marginBottom: "3px",
   },
   tooltipArmy: {
@@ -500,10 +546,10 @@ const styles: Record<string, React.CSSProperties> = {
     padding: "1px 0",
   },
   tooltipArmyDetail: {
-    color: "#E2E8F0",
+    color: THEME.textPrimary,
   },
   tooltipArmyMorale: {
-    color: "#94A3B8",
+    color: THEME.textMuted,
     fontSize: "10px",
   },
 };
